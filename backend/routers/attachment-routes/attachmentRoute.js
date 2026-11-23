@@ -8,8 +8,9 @@ const {
   deleteAttachment,
 } = require("../../controllers/attachment-controller/attachmentController");
 const { authenticateToken } = require("../../middlewares/authMiddleware");
+const { uploadLimiter } = require("../../middlewares/rateLimiters");
 
-router.post("/", upload.array("files", 10), uploadFiles);
+router.post("/", uploadLimiter, upload.array("files", 5), uploadFiles);
 
 router.get("/", authenticateToken, getAllAttachments);
 

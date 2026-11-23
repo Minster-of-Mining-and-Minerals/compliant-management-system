@@ -393,7 +393,7 @@ const ComplaintTrackPage = () => {
                 setTrackingId(e.target.value);
                 setInputError("");
               }}
-              placeholder={`${t("trackingId")} — TICK-XXXX`}
+              placeholder={`${t("trackingId")} — TICK-XX-XXXXX-XXXXX`}
               autoComplete="off"
               aria-invalid={!!inputError}
               className="h-12 border-0 shadow-none font-mono text-base tracking-wide text-slate-900 focus-visible:ring-2 focus-visible:ring-primary/30"

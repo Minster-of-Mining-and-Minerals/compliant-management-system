@@ -1,8 +1,10 @@
 # Node modules
 /backend/node_modules/
 
-# Environment variables
-/backend/.env
+# Environment variables (real values live only on the server; commit *.example files)
+.env
+.env.*
+!.env.example
 # Ignore uploads
 /backend/uploads/
 /backend/public/uploads/

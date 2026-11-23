@@ -2,6 +2,25 @@
 const { v4: uuidv4 } = require("uuid");
 const bcrypt = require("bcrypt");
 
+// The first administrator comes from ADMIN_EMAIL / ADMIN_PASSWORD. In production
+// both are required and the password must be strong; the admin is also asked to
+// change it at first sign-in. Development keeps the old local defaults.
+const isProduction = process.env.NODE_ENV === "production";
+const getAdminCredentials = () => {
+  const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || "";
+
+  if (isProduction) {
+    if (!email || password.length < 12 || password.includes("CHANGE_ME")) {
+      throw new Error(
+        "Set ADMIN_EMAIL and a strong ADMIN_PASSWORD (12+ characters) before seeding in production.",
+      );
+    }
+    return { email, password };
+  }
+  return { email: email || "admin@gmail.com", password: password || "password" };
+};
+
 module.exports = {
   async up(queryInterface, Sequelize) {
     const transaction = await queryInterface.sequelize.transaction();
@@ -132,12 +151,13 @@ module.exports = {
       }
 
       const adminUserId = uuidv4();
-      const hashedPassword = await bcrypt.hash("password", 10);
+      const admin = getAdminCredentials();
+      const hashedPassword = await bcrypt.hash(admin.password, 10);
 
       const existingUser = await queryInterface.rawSelect(
         "users",
         {
-          where: { email: "admin@gmail.com" },
+          where: { email: admin.email },
           transaction,
         },
         ["user_id"],
@@ -155,12 +175,13 @@ module.exports = {
             {
               user_id: userId,
               full_name: "System Administrator",
-              email: "admin@gmail.com",
+              email: admin.email,
               password: hashedPassword,
               user_type_id: userTypeId,
-              phone_number: "251911000001",
+              phone_number: isProduction ? null : "251911000001",
               profile_image: null,
-              is_first_logged_in: false,
+              // Production: force a password change at first sign-in
+              is_first_logged_in: isProduction,
               last_login_at: null,
               password_changed_at: null,
               is_active: true,
@@ -227,8 +248,12 @@ module.exports = {
     try {
       // Find admin user
       const adminUser = await queryInterface.sequelize.query(
-        "SELECT user_id FROM users WHERE email = 'admin@gmail.com'",
-        { type: Sequelize.QueryTypes.SELECT, transaction },
+        "SELECT user_id FROM users WHERE email = :email",
+        {
+          type: Sequelize.QueryTypes.SELECT,
+          transaction,
+          replacements: { email: getAdminCredentials().email },
+        },
       );
 
       if (adminUser && adminUser.length > 0) {

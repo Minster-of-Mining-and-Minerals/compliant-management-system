@@ -878,85 +878,86 @@ const getComplaintById = async (req, res) => {
   }
 };
 
+// Mask contact details: anyone holding a ticket code can call this endpoint
+const maskPhone = (phone) =>
+  phone ? String(phone).replace(/.(?=.{3})/g, "•") : null;
+const maskEmail = (email) => {
+  if (!email) return null;
+  const [name, domain] = String(email).split("@");
+  if (!domain) return null;
+  return `${name.slice(0, 2)}${"•".repeat(Math.max(name.length - 2, 1))}@${domain}`;
+};
+
+// Public tracking by ticket code — no auth required, so return only what the
+// tracking page needs and never full contact details or staff emails/phones.
 const getComplaintByTicketingNumber = async (req, res) => {
   try {
-    const { ticketing_code: ticket_number } = req.params;
+    const ticket_number = String(req.params.ticketing_code || "")
+      .trim()
+      .toUpperCase();
+
+    if (!ticket_number || ticket_number.length > 50) {
+      return res.status(404).json({
+        success: false,
+        message: "Complaint not found.",
+      });
+    }
+
+    // A function, not a shared object: Sequelize mutates include objects in place
+    const attachmentInclude = () => ({
+      model: Attachment,
+      as: "attachment",
+      attributes: ["attachment_id", "file_name", "file_path", "created_at"],
+    });
 
     const complaint = await Complaint.findOne({
-      where: { ticketing_code: ticket_number }, // ✅ FIXED
+      where: { ticketing_code: ticket_number },
+      attributes: [
+        "complaint_id",
+        "ticketing_code",
+        "status",
+        "description",
+        "request",
+        "is_anonymous",
+        "created_at",
+        "updated_at",
+      ],
       include: [
         {
           model: User,
           as: "user",
-          attributes: ["user_id", "full_name", "email", "phone_number"],
+          attributes: ["full_name", "email", "phone_number"],
         },
-        {
-          model: User,
-          as: "assignedTo",
-          attributes: ["user_id", "full_name"],
-        },
-        {
-          model: User,
-          as: "acceptedBy",
-          attributes: ["user_id", "full_name"],
-        },
+        { model: User, as: "assignedTo", attributes: ["full_name"] },
+        { model: User, as: "acceptedBy", attributes: ["full_name"] },
         {
           model: SectorNode,
           as: "assignedSector",
           // name_am: the public tracking page shows names in the visitor's language
-          attributes: ["sector_node_id", "name", "name_am"],
+          attributes: ["name", "name_am"],
         },
         {
           model: ComplaintCategory,
           as: "category",
-          attributes: ["category_id", "name", "name_am"],
-        },
-        {
-          model: ComplaintSectorAssignment,
-          as: "departmentAssignments",
-          attributes: ["department_id"],
+          attributes: ["name", "name_am"],
         },
         {
           model: ComplaintAttachment,
           as: "attachments",
           attributes: ["attachment_id", "created_at"],
-          include: [
-            {
-              model: Attachment,
-              as: "attachment",
-            },
-          ],
-        },
-        {
-          model: ComplaintHistory,
-          as: "history",
-          include: [
-            {
-              model: User,
-              as: "user",
-              attributes: ["user_id", "full_name", "email", "phone_number"],
-            },
-          ],
+          include: [attachmentInclude()],
         },
         {
           model: ComplaintResolution,
           as: "resolution",
+          attributes: ["resolution_id", "reason", "resolved_at"],
           include: [
-            {
-              model: User,
-              as: "resolver",
-              attributes: ["user_id", "full_name", "email", "phone_number"],
-            },
+            { model: User, as: "resolver", attributes: ["full_name"] },
             {
               model: ResolutionAttachment,
               as: "attachments",
               attributes: ["attachment_id", "created_at"],
-              include: [
-                {
-                  model: Attachment,
-                  as: "attachment",
-                },
-              ],
+              include: [attachmentInclude()],
             },
           ],
         },
@@ -970,11 +971,22 @@ const getComplaintByTicketingNumber = async (req, res) => {
       });
     }
 
-    // Public tracking by ticket code — no auth required
+    const data = complaint.get({ plain: true });
+
+    if (data.is_anonymous || !data.user) {
+      data.user = null;
+    } else {
+      data.user = {
+        full_name: data.user.full_name,
+        phone_number: maskPhone(data.user.phone_number),
+        email: maskEmail(data.user.email),
+      };
+    }
+
     return res.status(200).json({
       success: true,
       message: "Complaint fetched successfully.",
-      data: complaint.get({ plain: true }),
+      data,
     });
   } catch (error) {
     console.error(error);
@@ -1253,41 +1265,33 @@ const deleteComplaint = async (req, res) => {
     });
   }
 };
-// Helper function to generate ticket number - FIXED VERSION
-const generateTicket = async () => {
+// Ticket codes are the only key to the public tracking page, so they must be
+// hard to guess: 10 random characters from a 31-character alphabet (~8e14 codes).
+// Look-alike characters (0/O, 1/I/L) are left out so citizens can type them.
+const TICKET_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+const randomTicketPart = (length) => {
   const crypto = require("crypto");
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += TICKET_ALPHABET[crypto.randomInt(TICKET_ALPHABET.length)];
+  }
+  return out;
+};
+
+const generateTicket = async () => {
   const year = new Date().getFullYear().toString().slice(-2);
 
-  // Use a while loop with a safety limit to prevent infinite loops
-  let attempts = 0;
-  const maxAttempts = 10;
-
-  while (attempts < maxAttempts) {
-    const randomCode = crypto.randomBytes(3).toString("hex").toUpperCase();
-    const ticket = `TICK-${year}-${randomCode}`;
-
-    // Check if ticket exists in database
-    try {
-      const existing = await Complaint.findOne({
-        where: { ticketing_code: ticket },
-      });
-
-      if (!existing) {
-        return ticket; // Return the unique ticket
-      }
-    } catch (error) {
-      // If there's an error checking, generate a new one
-      console.warn("Error checking ticket uniqueness:", error.message);
-    }
-
-    attempts++;
+  for (let attempts = 0; attempts < 10; attempts++) {
+    const ticket = `TICK-${year}-${randomTicketPart(5)}-${randomTicketPart(5)}`;
+    const existing = await Complaint.findOne({
+      where: { ticketing_code: ticket },
+      attributes: ["complaint_id"],
+    });
+    if (!existing) return ticket;
   }
 
-  // If we can't find a unique ticket after max attempts,
-  // generate one with a timestamp to ensure uniqueness
-  const timestamp = Date.now().toString(36).toUpperCase();
-  const randomCode = crypto.randomBytes(2).toString("hex").toUpperCase();
-  return `TICK-${year}-${timestamp}-${randomCode}`;
+  throw new Error("Could not generate a unique ticket code.");
 };
 
 // Final exports

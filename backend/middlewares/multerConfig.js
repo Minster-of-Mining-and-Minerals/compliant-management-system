@@ -43,7 +43,7 @@ const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error(`Unsupported file format: ${file.originalname}`), false);
+    cb(Object.assign(new Error(`Unsupported file format: ${file.originalname}`), { status: 400 }), false);
   }
 };
 

@@ -19,6 +19,8 @@ const {
   validateFeedbackId,
 } = require("../../validators/feedback-validator/feedbackValidator");
 const { authenticateToken, checkPermission } = require("../../middlewares/authMiddleware");
+const { requireCaptcha } = require("../../middlewares/captchaMiddleware");
+const { publicSubmissionLimiter } = require("../../middlewares/rateLimiters");
 
 /**
  * @swagger
@@ -168,7 +170,7 @@ router.get(
  *       201:
  *         description: Feedback created successfully
  */
-router.post("/", validateCreateFeedback, createFeedback);
+router.post("/", publicSubmissionLimiter, requireCaptcha, validateCreateFeedback, createFeedback);
 
 /**
  * @swagger

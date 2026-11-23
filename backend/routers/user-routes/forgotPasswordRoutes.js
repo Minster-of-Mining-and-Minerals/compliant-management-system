@@ -5,6 +5,11 @@ const {
   verifyOTP,
   resetPassword,
 } = require("../../controllers/user-controllers/forgotPasswordController");
+const { requireCaptcha } = require("../../middlewares/captchaMiddleware");
+const {
+  otpRequestLimiter,
+  otpVerifyLimiter,
+} = require("../../middlewares/rateLimiters");
 
 /**
  * @swagger
@@ -25,7 +30,7 @@ const {
  *       200:
  *         description: OTP sent message
  */
-router.post("/request-otp", requestOTP);
+router.post("/request-otp", otpRequestLimiter, requireCaptcha, requestOTP);
 
 /**
  * @swagger
@@ -50,7 +55,7 @@ router.post("/request-otp", requestOTP);
  *       400:
  *         description: Invalid/expired OTP
  */
-router.post("/verify-otp", verifyOTP);
+router.post("/verify-otp", otpVerifyLimiter, verifyOTP);
 
 /**
  * @swagger
@@ -77,6 +82,6 @@ router.post("/verify-otp", verifyOTP);
  *       400:
  *         description: Invalid/expired OTP
  */
-router.post("/reset-password", resetPassword);
+router.post("/reset-password", otpVerifyLimiter, resetPassword);
 
 module.exports = router;

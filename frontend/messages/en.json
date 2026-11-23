@@ -327,5 +327,10 @@
     "trackNow": "Track now",
     "download": "Download image",
     "close": "Close"
+  },
+  "Captcha": {
+    "hint": "Please confirm you are not a robot before submitting.",
+    "required": "Please complete the \"I'm not a robot\" check.",
+    "failed": "Verification failed. Please complete the \"I'm not a robot\" check again."
   }
 }

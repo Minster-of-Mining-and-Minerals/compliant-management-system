@@ -6,7 +6,8 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-cms_db}
       POSTGRES_USER: ${DB_USER:-cms_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-cms@mom.gov.et}
+      # No default: deployment fails fast if DB_PASSWORD is not set in .env
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -19,6 +20,7 @@ services:
     env_file:
       - ./backend/.env
     environment:
+      NODE_ENV: production
       PORT: 4002
       DB_HOST: postgres
       DB_PORT: 5432

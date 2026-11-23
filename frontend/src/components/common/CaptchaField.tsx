@@ -1,0 +1,110 @@
+"use client";
+
+import "altcha/types/react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useLocale } from "next-intl";
+import { resolveApiBaseUrl } from "@/utils/apiUrl";
+
+/**
+ * Self-hosted "I am not a robot" check (ALTCHA) for public forms.
+ * The browser solves a small puzzle (about 1–2 seconds) and the result is a
+ * one-time token that the form sends to the server with its data.
+ */
+
+export interface CaptchaFieldHandle {
+  /** Clears the check so a fresh token is required (each token works once). */
+  reset: () => void;
+}
+
+interface CaptchaFieldProps {
+  /** Called with the token when verified, or null when it is cleared or expires. */
+  onChange: (token: string | null) => void;
+  className?: string;
+}
+
+type AltchaElement = HTMLElement & {
+  reset?: () => void;
+  configure?: (config: Record<string, unknown>) => Promise<void>;
+};
+
+type StateChangeDetail = { state: string; payload?: string };
+
+const CaptchaField = forwardRef<CaptchaFieldHandle, CaptchaFieldProps>(
+  ({ onChange, className }, ref) => {
+    const locale = useLocale();
+    const widgetRef = useRef<AltchaElement | null>(null);
+    const onChangeRef = useRef(onChange);
+    const [loaded, setLoaded] = useState(false);
+    const [challengeUrl, setChallengeUrl] = useState("");
+
+    onChangeRef.current = onChange;
+
+    // The widget is a browser-only web component, so load it on the client.
+    useEffect(() => {
+      let cancelled = false;
+      setChallengeUrl(`${resolveApiBaseUrl()}/captcha/challenge`);
+      (async () => {
+        await import("altcha");
+        await Promise.all([import("altcha/i18n/en"), import("altcha/i18n/am")]);
+        if (!cancelled) setLoaded(true);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, []);
+
+    useEffect(() => {
+      const el = widgetRef.current;
+      if (!el || !loaded) return;
+
+      const handleState = (event: Event) => {
+        const { state, payload } = (event as CustomEvent<StateChangeDetail>).detail || {};
+        onChangeRef.current(state === "verified" && payload ? payload : null);
+      };
+
+      el.addEventListener("statechange", handleState);
+      return () => el.removeEventListener("statechange", handleState);
+    }, [loaded]);
+
+    useImperativeHandle(ref, () => ({
+      reset: () => {
+        widgetRef.current?.reset?.();
+        onChangeRef.current(null);
+      },
+    }));
+
+    if (!loaded || !challengeUrl) {
+      return (
+        <div
+          className={`h-[58px] w-full max-w-[300px] animate-pulse rounded-md border bg-muted ${className ?? ""}`}
+          aria-hidden
+        />
+      );
+    }
+
+    return (
+      <div className={className}>
+        <altcha-widget
+          ref={widgetRef}
+          challenge={challengeUrl}
+          language={locale === "am" ? "am" : "en"}
+          name="altcha"
+          configuration={JSON.stringify({ hideFooter: true, hideLogo: true })}
+          style={{
+            "--altcha-max-width": "300px",
+            "--altcha-border-radius": "6px",
+            "--altcha-color-primary": "hsl(var(--primary))",
+            "--altcha-color-base": "hsl(var(--background))",
+            "--altcha-color-base-content": "hsl(var(--foreground))",
+            "--altcha-border-color": "hsl(var(--border))",
+            "--altcha-color-error": "hsl(var(--destructive))",
+          } as React.CSSProperties}
+        />
+      </div>
+    );
+  },
+);
+
+CaptchaField.displayName = "CaptchaField";
+
+export default CaptchaField;

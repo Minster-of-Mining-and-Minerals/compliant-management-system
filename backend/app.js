@@ -5,8 +5,19 @@ const http = require("http");
 const { Server } = require("socket.io");
 const path = require("path");
 const bodyParser = require("body-parser");
+const helmet = require("helmet");
+const multer = require("multer");
 
 dotenv.config();
+
+const isProduction = process.env.NODE_ENV === "production";
+
+// Refuse to start in production with a missing, weak or placeholder login-token secret
+const jwtSecret = process.env.JWT_SECRET || "";
+if (isProduction && (jwtSecret.length < 32 || jwtSecret.includes("CHANGE_ME"))) {
+  console.error("JWT_SECRET must be set to a random string of at least 32 characters in production (e.g. openssl rand -hex 48).");
+  process.exit(1);
+}
 
 // Process dates in UTC on the server regardless of host OS timezone
 process.env.TZ = "UTC";
@@ -46,8 +57,39 @@ const attachmentRoute = require("./routers/attachment-routes/attachmentRoute");
 // ================== Dashboard Routes ==========================
 const dashboardRoute = require("./routers/dashboard-routes/dashboardRoutes");
 
+const { getCaptchaChallenge } = require("./middlewares/captchaMiddleware");
+const { captchaChallengeLimiter } = require("./middlewares/rateLimiters");
+
 const app = express();
 const appServer = http.createServer(app);
+
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+
+// Security headers. Same-site resource policy lets the frontend show uploaded
+// files; the strict CSP also stops uploaded files from running scripts.
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "same-site" },
+    contentSecurityPolicy: isProduction ? undefined : false,
+  }),
+);
+
+// In production, never send internal error details (stack messages, SQL errors)
+// to the browser; they are still written to the server log by each controller.
+if (isProduction) {
+  app.use((req, res, next) => {
+    const json = res.json.bind(res);
+    res.json = (body) => {
+      if (res.statusCode >= 500 && body && typeof body === "object" && !Array.isArray(body)) {
+        const { error, stack, ...safe } = body;
+        return json(safe);
+      }
+      return json(body);
+    };
+    next();
+  });
+}
 
 app.use(
   express.json({
@@ -94,8 +136,6 @@ app.use(
   }),
 );
 
-app.set("trust proxy", 1);
-
 // ================== CORS Configuration ==================
 const allowedOrigins = [
   "http://localhost:3000",
@@ -104,7 +144,11 @@ const allowedOrigins = [
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 const corsOptions = {
-  origin: true, // Allow all origins for development
+  // Production: only the official frontend. Nginx serves frontend and API from
+  // one domain, so browsers normally do not need CORS at all there.
+  origin: isProduction
+    ? (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin))
+    : true,
   methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
   credentials: true,
   optionsSuccessStatus: 204,
@@ -137,7 +181,13 @@ const connectWithRetry = async (retries = 10, delay = 5000) => {
 connectWithRetry();
 
 // ================== Swagger Setup ==================
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// API documentation is for developers only; it is not exposed in production.
+if (!isProduction) {
+  app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+}
+
+// ================== CAPTCHA ==================
+app.get("/api/captcha/challenge", captchaChallengeLimiter, getCaptchaChallenge);
 
 // ================== API Routes go here ==================
 
@@ -183,10 +233,26 @@ app.get("/", (req, res) => {
 // ================== Error Handler ==================
 app.use((err, req, res, next) => {
   console.error("Error:", err.message);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || "Internal Server Error",
-  });
+
+  if (err instanceof multer.MulterError) {
+    const messages = {
+      LIMIT_FILE_SIZE: "Each file must be 20 MB or smaller.",
+      LIMIT_FILE_COUNT: "You can upload up to 5 files at a time.",
+      LIMIT_UNEXPECTED_FILE: "You can upload up to 5 files at a time.",
+    };
+    return res.status(400).json({
+      success: false,
+      message: messages[err.code] || "File upload failed.",
+    });
+  }
+
+  const status = err.status || err.statusCode || 500;
+  // Only show the error text when it was written for users (4xx / expose)
+  const message =
+    status < 500 || err.expose || !isProduction
+      ? err.message || "Request failed"
+      : "Internal Server Error";
+  res.status(status).json({ success: false, message });
 });
 
 // ================== Start App Server ==================

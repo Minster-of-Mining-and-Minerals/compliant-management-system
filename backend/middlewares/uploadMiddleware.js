@@ -35,13 +35,13 @@ const storage = multer.diskStorage({
 
 const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) cb(null, true);
-  else cb(new Error(`Unsupported file format: ${file.originalname}`), false);
+  else cb(Object.assign(new Error(`Unsupported file format: ${file.originalname}`), { status: 400 }), false);
 };
 
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: 20 * 1024 * 1024, files: 5 },
 });
 
 // Export the upload object itself so we can use different methods

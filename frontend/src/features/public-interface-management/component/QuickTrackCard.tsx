@@ -46,7 +46,7 @@ const QuickTrackCard = () => {
           setTicket(e.target.value);
           setError("");
         }}
-        placeholder="TICK-XXXX"
+        placeholder="TICK-XX-XXXXX-XXXXX"
         autoComplete="off"
         aria-invalid={!!error}
         aria-describedby={error ? "quick-track-error" : undefined}

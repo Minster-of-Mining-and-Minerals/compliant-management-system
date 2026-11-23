@@ -73,6 +73,8 @@ export interface CreateComplaintPayload {
   captcha_token?: string;
   ip_address?: string;
   attachment_ids?: string;
+  /** One-time "I am not a robot" (ALTCHA) token; checked and removed by the server */
+  altcha?: string;
 }
 
 /** ---------- CREATE INTERNAL ---------- */

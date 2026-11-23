@@ -10,13 +10,14 @@ import {
 } from "@/components/ui/select";
 import { TextArea } from "@/components/ui/textarea";
 import { useGetSectorNodesQuery } from "@/redux/api/sectorNodeApi";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileUploadField } from "@/components/ui/FileUploadField";
 import { useGetComplaintCategoriesQuery } from "@/redux/api/complaintCategoryApi";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedName } from "@/utils/localizedName";
 import { useCreateComplaintMutation } from "@/redux/api/complaintApi";
+import CaptchaField, { type CaptchaFieldHandle } from "@/components/common/CaptchaField";
 import TicketSuccessModal from "@/components/common/modals/ComplaintSuccess";
 import { todayDateInputValue } from "@/utils/date";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, EyeOff, ShieldCheck } from "lucide-react";
@@ -130,6 +131,9 @@ const ComplaintPage = () => {
 
   const [createComplaint, { isLoading: isSubmitting }] =
     useCreateComplaintMutation();
+  const tCaptcha = useTranslations("Captcha");
+  const captchaRef = useRef<CaptchaFieldHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   const steps = [
     t("steps.personal"),
@@ -287,6 +291,11 @@ const ComplaintPage = () => {
       }
     }
 
+    if (!captchaToken) {
+      toast.error(tCaptcha("required"));
+      return;
+    }
+
     try {
       // Determine if anonymous based on personal info toggle and filled fields
       const hasPersonalInfo =
@@ -335,6 +344,9 @@ const ComplaintPage = () => {
 
         // File attachments (if any)
         attachment_ids: attachment_ids,
+
+        // One-time "I am not a robot" token
+        altcha: captchaToken,
       };
 
       const result = await createComplaint(payload).unwrap();
@@ -358,8 +370,13 @@ const ComplaintPage = () => {
     } catch (err: any) {
       console.error("Submission error:", err);
       toast.error(
-        err?.data?.message || err?.message || t("toast.error.unexpected"),
+        err?.data?.code === "CAPTCHA_FAILED"
+          ? tCaptcha("failed")
+          : err?.data?.message || err?.message || t("toast.error.unexpected"),
       );
+    } finally {
+      // Each token can be used once, so ask for a fresh check after every attempt
+      captchaRef.current?.reset();
     }
   };
 
@@ -814,6 +831,13 @@ const ComplaintPage = () => {
                 </>
               )}
 
+              {isLastStep && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm text-gray-600">{tCaptcha("hint")}</p>
+                  <CaptchaField ref={captchaRef} onChange={setCaptchaToken} />
+                </div>
+              )}
+
               {/* Navigation */}
               <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-3">
                 <div className="flex gap-3">
@@ -842,7 +866,7 @@ const ComplaintPage = () => {
                     key="submit"
                     type="button"
                     onClick={handleSubmit}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !captchaToken}
                     className="bg-golden-deep sm:min-w-52 hover:bg-golden-deep/90 h-12 text-base text-white rounded-md shadow-md disabled:opacity-70"
                   >
                     {isSubmitting

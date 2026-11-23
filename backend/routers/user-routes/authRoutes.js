@@ -5,6 +5,7 @@ const { authenticateToken } = require("../../middlewares/authMiddleware");
 const {
   validateLogin,
 } = require("../../validators/user-validators/authValidator");
+const { loginLimiter, loginIpLimiter } = require("../../middlewares/rateLimiters");
 /**
  * @swagger
  * tags:
@@ -40,7 +41,7 @@ const {
  *       401:
  *         description: Invalid credentials
  */
-router.post("/login", validateLogin, authController.login);
+router.post("/login", loginIpLimiter, loginLimiter, validateLogin, authController.login);
 
 /**
  * @swagger

@@ -49,7 +49,7 @@ export const authApi = baseApi.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
-    requestOTP: builder.mutation<{ success: boolean; message: string }, { email: string }>({
+    requestOTP: builder.mutation<{ success: boolean; message: string }, { email: string; altcha?: string }>({
       query: (body) => ({
         url: "/auth/forgot-password/request-otp",
         method: "POST",

@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TextArea } from "@/components/ui/textarea";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Select,
   SelectContent,
@@ -18,6 +18,7 @@ import { localizedName } from "@/utils/localizedName";
 import { useGetSectorNodesQuery } from "@/redux/api/sectorNodeApi";
 import { useCreateFeedbackMutation } from "@/redux/api/feedbackApi";
 import { toast } from "sonner";
+import CaptchaField, { type CaptchaFieldHandle } from "@/components/common/CaptchaField";
 
 const FeedbackPage = () => {
   const [sectorId, setSectorId] = useState("");
@@ -32,6 +33,9 @@ const FeedbackPage = () => {
   const sectorNodesData = sectorNodesResponse?.data || [];
 
   const [createFeedback, { isLoading: isSubmitting }] = useCreateFeedbackMutation();
+  const tCaptcha = useTranslations("Captcha");
+  const captchaRef = useRef<CaptchaFieldHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   // Filter sectors - Fix: Use sectorNodesData instead of data
   const root = sectorNodesData.filter((item) => item.parent_id === null);
@@ -56,12 +60,18 @@ const FeedbackPage = () => {
       return;
     }
 
+    if (!captchaToken) {
+      toast.error(tCaptcha("required"));
+      return;
+    }
+
     try {
       const feedbackData = {
         sector_node_id: sectorId || null,
         full_name: fullName.trim() || "Anonymous",
         feedback: feedbackDescription.trim(),
         rating,
+        altcha: captchaToken,
       };
 
       const result = await createFeedback(feedbackData).unwrap();
@@ -76,13 +86,18 @@ const FeedbackPage = () => {
       console.error("Error submitting feedback:", error);
 
       // Handle specific error messages
-      if (error.data?.message) {
+      if (error.data?.code === "CAPTCHA_FAILED") {
+        toast.error(tCaptcha("failed"));
+      } else if (error.data?.message) {
         toast.error(error.data.message);
       } else if (error.message) {
         toast.error(error.message);
       } else {
         toast.error(t("toast.error.errors"));
       }
+    } finally {
+      // Each token can be used once, so ask for a fresh check after every attempt
+      captchaRef.current?.reset();
     }
   };
 
@@ -219,6 +234,11 @@ const FeedbackPage = () => {
                 </fieldset>
               </div>
 
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-gray-600">{tCaptcha("hint")}</p>
+                <CaptchaField ref={captchaRef} onChange={setCaptchaToken} />
+              </div>
+
               <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-6 border-t border-slate-200">
                 <Button
                   type="button"
@@ -232,7 +252,7 @@ const FeedbackPage = () => {
                 <Button
                   type="submit"
                   className="bg-golden-deep sm:min-w-52 hover:bg-golden-deep/90 h-12 text-base text-white rounded-md shadow-md disabled:opacity-70"
-                  disabled={isSubmitting || !feedbackDescription.trim() || rating === 0}
+                  disabled={isSubmitting || !feedbackDescription.trim() || rating === 0 || !captchaToken}
                 >
                   {isSubmitting ? t("actions.submitting") : t("actions.submit")}
                 </Button>

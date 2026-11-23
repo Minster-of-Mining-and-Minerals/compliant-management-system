@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -27,6 +27,7 @@ import {
   authLabelClass,
 } from "@/components/layout/AuthShell";
 import { cn } from "@/lib/utils";
+import CaptchaField, { type CaptchaFieldHandle } from "@/components/common/CaptchaField";
 
 const emailSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -100,6 +101,8 @@ export default function ForgotPasswordPage() {
   const [requestOTPMutation, { isLoading: requesting }] = useRequestOTPMutation();
   const [verifyOTPMutation, { isLoading: verifying }] = useVerifyOTPMutation();
   const [resetPasswordMutation, { isLoading: resetting }] = useResetPasswordMutation();
+  const captchaRef = useRef<CaptchaFieldHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   const emailForm = useForm<EmailValues>({
     resolver: zodResolver(emailSchema),
@@ -117,13 +120,24 @@ export default function ForgotPasswordPage() {
   });
 
   const onEmailSubmit = async (values: EmailValues) => {
+    if (!captchaToken) {
+      toast.error("Please complete the \"I'm not a robot\" check.");
+      return;
+    }
     try {
-      await requestOTPMutation({ email: values.email }).unwrap();
+      await requestOTPMutation({ email: values.email, altcha: captchaToken }).unwrap();
       setEmail(values.email);
       setStep(2);
       toast.success("OTP sent to your email");
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to send OTP");
+      toast.error(
+        error?.data?.code === "CAPTCHA_FAILED"
+          ? "Verification failed. Please complete the \"I'm not a robot\" check again."
+          : error?.data?.message || "Failed to send OTP",
+      );
+    } finally {
+      // Each token can be used once, so ask for a fresh check after every attempt
+      captchaRef.current?.reset();
     }
   };
 
@@ -201,7 +215,8 @@ export default function ForgotPasswordPage() {
                   </FormItem>
                 )}
               />
-              <AuthSubmitButton loading={requesting} loadingText="Sending code...">
+              <CaptchaField ref={captchaRef} onChange={setCaptchaToken} />
+              <AuthSubmitButton loading={requesting} loadingText="Sending code..." disabled={!captchaToken}>
                 Send code
                 <ArrowRightIcon />
               </AuthSubmitButton>

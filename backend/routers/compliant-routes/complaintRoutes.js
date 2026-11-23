@@ -25,6 +25,11 @@ const {
   authenticateToken,
   checkPermission,
 } = require("../../middlewares/authMiddleware");
+const { requireCaptcha } = require("../../middlewares/captchaMiddleware");
+const {
+  publicSubmissionLimiter,
+  trackingLimiter,
+} = require("../../middlewares/rateLimiters");
 
 /**
  * @swagger
@@ -103,11 +108,21 @@ router.get("/user", authenticateToken, getComplaintByUserId);
  *       404:
  *         description: Complaint not found
  */
-router.get("/ticketing_code/:ticketing_code", getComplaintByTicketingNumber);
+router.get(
+  "/ticketing_code/:ticketing_code",
+  trackingLimiter,
+  getComplaintByTicketingNumber,
+);
 
 router.get("/:id", authenticateToken, getComplaintById);
 
-router.post("/", validateCreateComplaint, createComplaint);
+router.post(
+  "/",
+  publicSubmissionLimiter,
+  requireCaptcha,
+  validateCreateComplaint,
+  createComplaint,
+);
 
 router.post(
   "/internal",
