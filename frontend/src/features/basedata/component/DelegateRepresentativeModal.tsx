@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUpdateRepresentativeMutation } from "@/redux/api/sectorRepresentativeApi";
 import { toast } from "sonner";
+import { Field, focusFirstInvalid } from "@/components/ui/field";
 import {
   parseUtcDate,
   todayDateInputValue,
@@ -21,11 +22,17 @@ interface Props {
 export function DelegateRepresentativeModal({ isOpen, onClose, representativeId }: Props) {
   const [updateRepresentative, { isLoading }] = useUpdateRepresentativeMutation();
   const [validUntil, setValidUntil] = useState<string>("");
+  const [dateError, setDateError] = useState<string | undefined>();
+
+  const showDateError = (message: string) => {
+    setDateError(message);
+    focusFirstInvalid();
+  };
 
   const handleDelegate = async () => {
     if (!representativeId) return;
     if (!validUntil) {
-      toast.error("Please specify a valid until date.");
+      showDateError("Select the date this delegation ends");
       return;
     }
     
@@ -33,7 +40,7 @@ export function DelegateRepresentativeModal({ isOpen, onClose, representativeId 
     const todayStart = parseUtcDate(`${todayDateInputValue()}T00:00:00.000Z`);
 
     if (!selectedDate || !todayStart || selectedDate.getTime() <= todayStart.getTime()) {
-        toast.error("Valid until date must be in the future.");
+        showDateError("The date must be in the future");
         return;
     }
 
@@ -55,6 +62,7 @@ export function DelegateRepresentativeModal({ isOpen, onClose, representativeId 
 
   const handleClose = () => {
     setValidUntil("");
+    setDateError(undefined);
     onClose();
   };
 
@@ -68,20 +76,22 @@ export function DelegateRepresentativeModal({ isOpen, onClose, representativeId 
           </DialogDescription>
         </DialogHeader>
         <div className="py-4 space-y-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Valid Until Date</label>
-            <Input 
-              type="date" 
+          <Field id="delegate-valid-until" label="Valid Until Date" required error={dateError}>
+            <Input
+              type="date"
               value={validUntil}
-              onChange={(e) => setValidUntil(e.target.value)}
+              onChange={(e) => {
+                setValidUntil(e.target.value);
+                setDateError(undefined);
+              }}
               min={tomorrowDateInputValue()}
               disabled={isLoading}
             />
-          </div>
+          </Field>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={isLoading}>Cancel</Button>
-          <Button onClick={handleDelegate} disabled={!validUntil || isLoading} className="bg-primary">
+          <Button onClick={handleDelegate} disabled={isLoading} className="bg-primary">
             {isLoading ? "Delegating..." : "Delegate"}
           </Button>
         </DialogFooter>

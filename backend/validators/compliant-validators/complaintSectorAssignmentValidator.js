@@ -1,5 +1,6 @@
 "use strict";
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 const { validate: isUuid } = require("uuid");
 
 // =================== Assign Sector Schema ===================
@@ -74,6 +75,7 @@ exports.validateAssignSector = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
   next();
@@ -85,6 +87,7 @@ exports.validateAssignmentIdParam = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
   next();
@@ -96,6 +99,7 @@ exports.validateComplaintIdParam = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
   next();
@@ -107,6 +111,7 @@ exports.validateSectorIdParam = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
   next();

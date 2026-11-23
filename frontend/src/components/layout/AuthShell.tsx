@@ -104,12 +104,14 @@ export function AuthIconBadge({ children }: { children: React.ReactNode }) {
 }
 
 export const authLabelClass =
-  "mb-1.5 block text-[13px] font-semibold text-[#DCE7EE] data-[error=true]:text-red-300";
+  "mb-1.5 block text-[13px] font-semibold text-[#DCE7EE] data-[error=true]:text-red-300 [&_span[aria-hidden]]:text-red-300";
 
 // Glass input on the dark panel; the autofill rules stop Chrome painting it white.
 export const authInputClass =
   "h-[52px] w-full rounded-xl border border-white/20 bg-white/[0.07] pl-11 pr-4 text-[15px] text-white placeholder:text-[#8FB0C4] outline-none transition " +
   "focus:border-golden-bright focus:bg-white/10 focus:ring-4 focus:ring-golden-bright/15 " +
+  // Invalid fields: lighter red that stays readable on the navy background
+  "aria-invalid:border-red-400/70 aria-invalid:focus:border-red-300 aria-invalid:focus:ring-red-400/20 " +
   "aria-[invalid=true]:border-red-400/70 " +
   "autofill:shadow-[inset_0_0_0_1000px_#0B3A55] [&:-webkit-autofill]:[-webkit-text-fill-color:#fff]";
 
@@ -122,7 +124,8 @@ export function AuthInputIcon({ children }: { children: React.ReactNode }) {
   );
 }
 
-export const authErrorTextClass = "mt-1.5 text-xs font-medium text-red-300";
+// Lighter red: the auth pages sit on a dark navy background
+export const authErrorTextClass = "mt-1.5 text-sm font-medium text-red-300";
 
 /** Gold primary button for the dark panel. */
 export function AuthSubmitButton({

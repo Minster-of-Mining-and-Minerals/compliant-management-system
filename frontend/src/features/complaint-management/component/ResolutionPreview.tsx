@@ -7,6 +7,8 @@ import { FileUploadField } from "@/components/ui/FileUploadField";
 import { useResolveComplaintMutation } from "@/redux/api/complaintResolutionApi";
 import { TextArea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Field, focusFirstInvalid } from "@/components/ui/field";
+import { firstError, rules, serverFieldErrors } from "@/utils/validation";
 
 interface ResolutionPreviewProps {
     complaint_id: string;
@@ -19,24 +21,40 @@ export default function ResolutionPreview({
 }: ResolutionPreviewProps) {
     const [reason, setReason] = useState("");
     const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
+    const [reasonError, setReasonError] = useState<string | undefined>();
 
     const [resolveIssue, { isLoading }] = useResolveComplaintMutation();
 
     const handleSubmit = async () => {
-        if (!reason.trim()) {
-            return toast.error("Please provide a resolution reason.");
+        // Same rule as the backend resolution validator (10–5000 characters)
+        const error = firstError(
+            rules.required(reason, "Resolution summary is required"),
+            rules.minLength(reason, 10, "Resolution summary"),
+            rules.maxLength(reason, 5000, "Resolution summary"),
+        );
+        setReasonError(error);
+        if (error) {
+            focusFirstInvalid();
+            return;
         }
 
         try {
             await resolveIssue({
                 complaint_id,
-                reason,
+                reason: reason.trim(),
                 attachment_ids: attachmentIds,
             }).unwrap();
 
             toast.success("Issue resolved successfully!");
             onClose?.();
         } catch (error: any) {
+            // Validation / "already exists" errors from the server go under their fields
+            const fieldErrors = serverFieldErrors(error, { reason: "reason" });
+            if (fieldErrors) {
+              setReasonError(fieldErrors.reason);
+              focusFirstInvalid();
+              return;
+            }
             toast.error(error?.data?.message || "Failed to resolve issue.");
         }
     };
@@ -55,16 +73,27 @@ export default function ResolutionPreview({
             </div>
             <div className="flex flex-col px-4 gap-3">
 
-                <h4 className="font-semibold text-golden-dark mt-4">Summary</h4>
-                <TextArea
-                    className="w-fullrounded-lg p-3 text-sm  "
-                    placeholder="Explain how this issue was resolved"
-                    value={reason}
-                    onChange={(val) => setReason(val)}
-                />
-                <label htmlFor="">
-                    <span className="font-semibold text-golden-dark">Attachments</span>
-                </label>
+                <Field
+                    id="resolution-summary"
+                    label="Summary"
+                    required
+                    error={reasonError}
+                    description="At least 10 characters"
+                    className="mt-4"
+                    labelClassName="text-base font-semibold text-golden-dark"
+                >
+                    <TextArea
+                        className="w-full rounded-lg p-3 text-sm"
+                        placeholder="Explain how this issue was resolved"
+                        value={reason}
+                        maxLength={5000}
+                        onChange={(val) => {
+                            setReason(val);
+                            setReasonError(undefined);
+                        }}
+                    />
+                </Field>
+                <span className="font-semibold text-golden-dark">Attachments</span>
                 <FileUploadField
                     className="flex flex-col gap-1 font-bold"
                     id="resolution_attachments"

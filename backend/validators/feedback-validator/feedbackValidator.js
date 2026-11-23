@@ -1,5 +1,6 @@
 "use strict";
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 const { validate: isUuid } = require("uuid");
 
 // =================== Create Feedback Schema ===================
@@ -141,7 +142,7 @@ const feedbackStatsSchema = Joi.object({
 // =================== Validators ===================
 exports.validateCreateFeedback = (req, res, next) => {
   const { error } = createFeedbackSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
     stripUnknown: true,
   });
 
@@ -149,6 +150,7 @@ exports.validateCreateFeedback = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -157,7 +159,7 @@ exports.validateCreateFeedback = (req, res, next) => {
 
 exports.validateUpdateFeedback = (req, res, next) => {
   const { error } = updateFeedbackSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
     stripUnknown: true,
   });
 
@@ -165,6 +167,7 @@ exports.validateUpdateFeedback = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -173,7 +176,7 @@ exports.validateUpdateFeedback = (req, res, next) => {
 
 exports.validateFeedbackQuery = (req, res, next) => {
   const { error } = feedbackQuerySchema.validate(req.query, {
-    abortEarly: true,
+    abortEarly: false,
     stripUnknown: true,
   });
 
@@ -181,6 +184,7 @@ exports.validateFeedbackQuery = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -189,7 +193,7 @@ exports.validateFeedbackQuery = (req, res, next) => {
 
 exports.validateFeedbackStatsQuery = (req, res, next) => {
   const { error } = feedbackStatsSchema.validate(req.query, {
-    abortEarly: true,
+    abortEarly: false,
     stripUnknown: true,
   });
 
@@ -197,6 +201,7 @@ exports.validateFeedbackStatsQuery = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 

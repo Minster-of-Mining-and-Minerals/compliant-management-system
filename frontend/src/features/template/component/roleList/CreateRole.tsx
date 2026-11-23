@@ -16,6 +16,10 @@ import { PermissionMatrix as PermissionMatrixComponent } from "./PermissionMatri
 import { FooterActions } from "./FooterActions";
 import { RoleFormSkeleton } from "./Skeleton";
 import { ErrorState } from "./ErrorState";
+import { focusFirstInvalid } from "@/components/ui/field";
+import { hasErrors, rules, type FormErrors, serverFieldErrors } from "@/utils/validation";
+
+type RoleField = "name" | "description" | "permissions";
 
 export default function CreateRole() {
   const { id } = useParams<{ id?: string }>();
@@ -25,6 +29,10 @@ export default function CreateRole() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [roleType, setRoleType] = useState("");
+  const [errors, setErrors] = useState<FormErrors<RoleField>>({});
+
+  const clearError = (field: RoleField) =>
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
   const [expandedResource, setExpandedResource] = useState<string | null>(null);
   const [permissionMatrix, setPermissionMatrix] = useState<PermissionMatrix>(
     {}
@@ -229,15 +237,17 @@ export default function CreateRole() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!name.trim()) {
-      toast.error("Role name is required");
-      return;
-    }
-
     const selectedPermissionIds = getSelectedPermissions();
 
-    if (selectedPermissionIds.length === 0) {
-      toast.error("Please select at least one permission");
+    // Same rules as the backend role validator; all errors shown at once
+    const nextErrors: FormErrors<RoleField> = {
+      name: rules.required(name, "Role name is required"),
+      description: rules.required(description, "Role description is required"),
+      permissions: rules.required(selectedPermissionIds, "Select at least one permission"),
+    };
+    setErrors(nextErrors);
+    if (hasErrors(nextErrors)) {
+      focusFirstInvalid();
       return;
     }
 
@@ -266,6 +276,13 @@ export default function CreateRole() {
         router.push("/users/roles");
       }
     } catch (error: any) {
+      // Validation / "already exists" errors from the server go under their fields
+      const fieldErrors = serverFieldErrors(error, { name: "name", description: "description", permission_ids: "permissions" });
+      if (fieldErrors) {
+        setErrors(fieldErrors);
+        focusFirstInvalid();
+        return;
+      }
       toast.error(
         error?.data?.message ||
           `Failed to ${isEditMode ? "update" : "create"} role`
@@ -279,6 +296,7 @@ export default function CreateRole() {
     setRoleType("");
     setPermissionMatrix({});
     setExpandedResource(null);
+    setErrors({});
   };
 
   // Show loading state while fetching role data
@@ -296,14 +314,21 @@ export default function CreateRole() {
       <div className="w-full" onClick={(e) => e.stopPropagation()}>
         <CreateRoleHeader isEditMode={isEditMode} />
 
-        <form onSubmit={handleSubmit} className="flex flex-col">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col">
           <div className="flex-1 overflow-y-auto py-5 space-y-6">
             {/* Basic Information */}
             <BasicInfo
               name={name}
-              setName={setName}
+              setName={(value) => {
+                setName(value);
+                clearError("name");
+              }}
               description={description}
-              setDescription={setDescription}
+              setDescription={(value) => {
+                setDescription(value);
+                clearError("description");
+              }}
+              errors={errors}
               roleType={roleType}
               setRoleType={setRoleType}
             />
@@ -322,6 +347,7 @@ export default function CreateRole() {
               getSelectionStatusClass={getSelectionStatusClass}
               getSelectedPermissionsCount={getSelectedPermissionsCount}
               getTotalPermissionsCount={getTotalPermissionsCount}
+              error={getSelectedPermissionsCount() > 0 ? undefined : errors.permissions}
             />
           </div>
 
@@ -329,9 +355,6 @@ export default function CreateRole() {
           <FooterActions
             isLoading={isLoading}
             isEditMode={isEditMode}
-            name={name}
-            selectedPermissionsCount={getSelectedPermissionsCount()}
-            onSubmit={() => handleSubmit}
           />
         </form>
       </div>

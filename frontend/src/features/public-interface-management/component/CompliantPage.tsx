@@ -18,6 +18,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { localizedName } from "@/utils/localizedName";
 import { useCreateComplaintMutation } from "@/redux/api/complaintApi";
 import CaptchaField, { type CaptchaFieldHandle } from "@/components/common/CaptchaField";
+import { FieldMessage, focusFirstInvalid } from "@/components/ui/field";
+import { serverFieldErrors } from "@/utils/validation";
 import TicketSuccessModal from "@/components/common/modals/ComplaintSuccess";
 import { todayDateInputValue } from "@/utils/date";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, EyeOff, ShieldCheck } from "lucide-react";
@@ -51,12 +53,10 @@ const inputClass =
 // Form sections sit inside the single white page card, so they carry no frame of their own
 const cardClass = "flex flex-col w-full";
 
-const FieldError = ({ message }: { message?: string }) =>
-  message ? (
-    <p role="alert" className="mt-1 text-xs text-red-600">
-      {message}
-    </p>
-  ) : null;
+// Shared error style used by every form in the system
+const FieldError = ({ message }: { message?: string }) => (
+  <FieldMessage message={message} className="mt-1" />
+);
 
 const ComplaintPage = () => {
   // Basic form fields
@@ -134,6 +134,12 @@ const ComplaintPage = () => {
   const tCaptcha = useTranslations("Captcha");
   const captchaRef = useRef<CaptchaFieldHandle>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaError, setCaptchaError] = useState<string | undefined>();
+
+  const handleCaptchaChange = (token: string | null) => {
+    setCaptchaToken(token);
+    if (token) setCaptchaError(undefined);
+  };
 
   const steps = [
     t("steps.personal"),
@@ -248,7 +254,7 @@ const ComplaintPage = () => {
     const stepErrors = validateStep(step, step === 0 ? true : isPersonalInfoOpen);
     setErrors(stepErrors);
     if (Object.keys(stepErrors).length > 0) {
-      toast.error(t("toast.error.errors"));
+      focusFirstInvalid();
       return;
     }
     setStep((s) => Math.min(s + 1, steps.length - 1));
@@ -286,13 +292,14 @@ const ComplaintPage = () => {
       if (Object.keys(stepErrors).length > 0) {
         setErrors(stepErrors);
         setStep(index);
-        toast.error(t("toast.error.errors"));
+        focusFirstInvalid();
         return;
       }
     }
 
     if (!captchaToken) {
-      toast.error(tCaptcha("required"));
+      setCaptchaError(tCaptcha("required"));
+      focusFirstInvalid();
       return;
     }
 
@@ -369,11 +376,30 @@ const ComplaintPage = () => {
       }
     } catch (err: any) {
       console.error("Submission error:", err);
-      toast.error(
-        err?.data?.code === "CAPTCHA_FAILED"
-          ? tCaptcha("failed")
-          : err?.data?.message || err?.message || t("toast.error.unexpected"),
-      );
+      // Validation errors from the server go under their fields, on the right step
+      const fieldErrors = serverFieldErrors(err, {
+        full_name: "fullName",
+        email: "email",
+        phone_number: "phoneNumber",
+        category_id: "category",
+        sector_node_id: "sector",
+        department_id: "sector",
+        description: "description",
+        concern_to_user_name: "personConcerned",
+      } as const);
+      if (fieldErrors) {
+        setErrors(fieldErrors);
+        setStep(fieldErrors.fullName || fieldErrors.email || fieldErrors.phoneNumber ? 0 : 1);
+        focusFirstInvalid();
+        return;
+      }
+      if (err?.data?.code === "CAPTCHA_FAILED") {
+        setCaptchaError(tCaptcha("failed"));
+        focusFirstInvalid();
+        return;
+      }
+      // Not a field problem (server or network failure): a toast is the right place
+      toast.error(err?.data?.message || err?.message || t("toast.error.unexpected"));
     } finally {
       // Each token can be used once, so ask for a fresh check after every attempt
       captchaRef.current?.reset();
@@ -834,7 +860,7 @@ const ComplaintPage = () => {
               {isLastStep && (
                 <div className="flex flex-col gap-2">
                   <p className="text-sm text-gray-600">{tCaptcha("hint")}</p>
-                  <CaptchaField ref={captchaRef} onChange={setCaptchaToken} />
+                  <CaptchaField ref={captchaRef} onChange={handleCaptchaChange} error={captchaError} />
                 </div>
               )}
 
@@ -866,7 +892,7 @@ const ComplaintPage = () => {
                     key="submit"
                     type="button"
                     onClick={handleSubmit}
-                    disabled={isSubmitting || !captchaToken}
+                    disabled={isSubmitting}
                     className="bg-golden-deep sm:min-w-52 hover:bg-golden-deep/90 h-12 text-base text-white rounded-md shadow-md disabled:opacity-70"
                   >
                     {isSubmitting

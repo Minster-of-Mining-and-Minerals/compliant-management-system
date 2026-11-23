@@ -1,5 +1,5 @@
 import React from "react";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { TextArea } from "@/components/ui/textarea";
 import {
@@ -17,6 +17,7 @@ interface BasicInfoProps {
   setDescription: (value: string) => void;
   roleType: string;
   setRoleType: (value: string) => void;
+  errors?: { name?: string; description?: string };
 }
 
 export const BasicInfo: React.FC<BasicInfoProps> = ({
@@ -26,6 +27,7 @@ export const BasicInfo: React.FC<BasicInfoProps> = ({
   setDescription,
   roleType,
   setRoleType,
+  errors = {},
 }) => {
   return (
     <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
@@ -34,22 +36,21 @@ export const BasicInfo: React.FC<BasicInfoProps> = ({
       </div>
       <div className="p-6 space-y-4">
         <div className="grid grid-cols-3 gap-4">
-          <div className="space-y-2 flex col-span-1 flex-col gap-2">
-            <Label
-              htmlFor="name"
-              className="text-sm font-medium text-primary"
-            >
-              Role Name <span className="text-red-500">*</span>
-            </Label>
+          <Field
+            id="name"
+            label="Role Name"
+            required
+            error={errors.name}
+            className="col-span-1"
+            labelClassName="text-sm font-medium text-primary"
+          >
             <Input
-              id="name"
               placeholder="e.g., Project Manager, Developer"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              required
               className="w-full h-11 border border-gray-300 px-4 py-3 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
             />
-          </div>
+          </Field>
 
           {/* Role Type Dropdown */}
           {/* <div className="space-y-2 flex col-span-1 flex-col gap-2">
@@ -73,22 +74,22 @@ export const BasicInfo: React.FC<BasicInfoProps> = ({
             </Select>
           </div> */}
 
-          <div className="space-y-2 flex col-span-1 flex-col gap-2">
-            <Label
-              htmlFor="description"
-              className="text-sm font-medium text-primary"
-            >
-              Description <span className="text-red-500">*</span>
-            </Label>
+          <Field
+            id="description"
+            label="Description"
+            required
+            error={errors.description}
+            className="col-span-1"
+            labelClassName="text-sm font-medium text-primary"
+          >
             <TextArea
-              id="description"
               placeholder="Brief description of the role"
               rows={4}
               value={description}
               onChange={(val) => setDescription(val)}
               className="w-full min-h-[44px] border border-gray-300 px-4 py-3 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 outline-none resize-none"
             />
-          </div>
+          </Field>
         </div>
       </div>
     </div>

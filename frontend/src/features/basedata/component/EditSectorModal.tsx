@@ -13,6 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TextArea } from "@/components/ui/textarea";
+import { Field, focusFirstInvalid } from "@/components/ui/field";
+import { hasErrors, validateSectorFields, type FormErrors, serverFieldErrors } from "@/utils/validation";
 import { useUpdateSectorNodeMutation } from "@/redux/api/sectorNodeApi";
 import type { SectorNode } from "@/redux/types/sectorNode";
 
@@ -21,8 +23,7 @@ interface EditSectorModalProps {
   onClose: () => void;
 }
 
-// Mirrors the backend updateSectorNodeSchema (English name 3–255 chars, Amharic optional)
-const NAME_MIN = 3;
+// Hard input limit; the full rules live in validateSectorFields (mirrors the backend)
 const NAME_MAX = 255;
 
 const labelClass = "block text-sm font-medium text-slate-700";
@@ -33,7 +34,7 @@ export default function EditSectorModal({ sector, onClose }: EditSectorModalProp
   const [description, setDescription] = useState("");
   const [descriptionAm, setDescriptionAm] = useState("");
   const [isActive, setIsActive] = useState(true);
-  const [nameError, setNameError] = useState("");
+  const [errors, setErrors] = useState<FormErrors<"name" | "nameAm">>({});
 
   const [updateSectorNode, { isLoading }] = useUpdateSectorNodeMutation();
 
@@ -45,7 +46,7 @@ export default function EditSectorModal({ sector, onClose }: EditSectorModalProp
       setDescription(sector.description ?? "");
       setDescriptionAm(sector.description_am ?? "");
       setIsActive(sector.is_active ?? true);
-      setNameError("");
+      setErrors({});
     }
   }, [sector]);
 
@@ -54,8 +55,10 @@ export default function EditSectorModal({ sector, onClose }: EditSectorModalProp
     if (!sector) return;
 
     const trimmed = name.trim();
-    if (trimmed.length < NAME_MIN || trimmed.length > NAME_MAX) {
-      setNameError(`English name must be between ${NAME_MIN} and ${NAME_MAX} characters.`);
+    const nextErrors = validateSectorFields({ name, nameAm });
+    setErrors(nextErrors);
+    if (hasErrors(nextErrors)) {
+      focusFirstInvalid();
       return;
     }
 
@@ -73,6 +76,13 @@ export default function EditSectorModal({ sector, onClose }: EditSectorModalProp
       toast.success("Sector updated successfully.");
       onClose();
     } catch (err: any) {
+      // Validation / "already exists" errors from the server go under their fields
+      const fieldErrors = serverFieldErrors(err, { name: "name", name_am: "nameAm" });
+      if (fieldErrors) {
+        setErrors(fieldErrors);
+        focusFirstInvalid();
+        return;
+      }
       toast.error(err?.data?.message || "Could not update the sector. Please try again.");
     }
   };
@@ -90,70 +100,54 @@ export default function EditSectorModal({ sector, onClose }: EditSectorModalProp
           </DialogHeader>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="edit-sector-name" className={labelClass}>
-                Name (English) <span className="text-red-500">*</span>
-              </label>
+            <Field id="edit-sector-name" label="Name (English)" required error={errors.name} labelClassName={labelClass}>
               <Input
-                id="edit-sector-name"
                 value={name}
                 maxLength={NAME_MAX}
                 onChange={(e) => {
                   setName(e.target.value);
-                  setNameError("");
+                  setErrors((prev) => ({ ...prev, name: undefined }));
                 }}
-                aria-invalid={!!nameError}
-                className="mt-1 h-11"
+                className="h-11"
                 disabled={isLoading}
               />
-              {nameError && <p className="mt-1 text-xs text-red-600">{nameError}</p>}
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="edit-sector-name-am" className={labelClass}>
-                ስም (አማርኛ)
-              </label>
+            <Field id="edit-sector-name-am" label="ስም (አማርኛ)" error={errors.nameAm} labelClassName={labelClass}>
               <Input
-                id="edit-sector-name-am"
                 lang="am"
                 value={nameAm}
                 maxLength={NAME_MAX}
-                onChange={(e) => setNameAm(e.target.value)}
+                onChange={(e) => {
+                  setNameAm(e.target.value);
+                  setErrors((prev) => ({ ...prev, nameAm: undefined }));
+                }}
                 placeholder="Optional"
-                className="mt-1 h-11"
+                className="h-11"
                 disabled={isLoading}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="edit-sector-description" className={labelClass}>
-                Description (English)
-              </label>
+            <Field id="edit-sector-description" label="Description (English)" labelClassName={labelClass}>
               <TextArea
-                id="edit-sector-description"
                 rows={3}
                 value={description}
                 onChange={setDescription}
                 placeholder="Optional"
-                className="mt-1"
                 disabled={isLoading}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="edit-sector-description-am" className={labelClass}>
-                መግለጫ (አማርኛ)
-              </label>
+            <Field id="edit-sector-description-am" label="መግለጫ (አማርኛ)" labelClassName={labelClass}>
               <TextArea
-                id="edit-sector-description-am"
+                lang="am"
                 rows={3}
                 value={descriptionAm}
                 onChange={setDescriptionAm}
                 placeholder="Optional"
-                className="mt-1"
                 disabled={isLoading}
               />
-            </div>
+            </Field>
           </div>
 
           <label className="mt-4 flex items-center gap-3 text-sm text-slate-700">

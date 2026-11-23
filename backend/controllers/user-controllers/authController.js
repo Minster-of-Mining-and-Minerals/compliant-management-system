@@ -54,13 +54,15 @@ const login = async (req, res) => {
 
     if (!user)
       return res.status(401).json({ message: "Invalid email or password" });
-    if (!user.is_active)
-      return res.status(403).json({ message: "User is inactive" });
 
-    // Compare password
+    // Check the password before the account status, so "inactive" is only
+    // revealed to someone who already knows the password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch)
       return res.status(401).json({ message: "Invalid email or password" });
+
+    if (!user.is_active)
+      return res.status(403).json({ message: "User is inactive" });
 
     // ===== Clean roles + permissions for token use =====
     const userRoles = user.roles.map((role) => ({

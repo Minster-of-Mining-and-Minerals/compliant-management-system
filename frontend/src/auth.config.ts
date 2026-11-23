@@ -1,5 +1,29 @@
 import CredentialsProvider from "next-auth/providers/credentials";
-import type { NextAuthConfig } from "next-auth";
+import { CredentialsSignin, type NextAuthConfig } from "next-auth";
+
+// Specific sign-in failures the login page can explain to the user.
+// The code ends up in the URL, so it must never reveal whether the email exists.
+class RateLimitedError extends CredentialsSignin {
+  code = "rate_limited";
+}
+class InactiveAccountError extends CredentialsSignin {
+  code = "inactive";
+}
+
+/**
+ * The visitor's real IP as seen by nginx. Login is proxied through this Next.js
+ * server, so without it the backend would see every login coming from the
+ * frontend container and its attempt limits would lump all staff together.
+ * X-Real-IP is set by nginx from the connection; the last X-Forwarded-For entry
+ * is the one nginx appended (earlier entries can be forged by the client).
+ */
+const getClientIp = (request?: Request): string | null => {
+  const realIp = request?.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  const forwarded = request?.headers.get("x-forwarded-for");
+  const last = forwarded?.split(",").pop()?.trim();
+  return last || null;
+};
 
 export default {
   providers: [
@@ -9,7 +33,7 @@ export default {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (!credentials) return null;
 
         const { email, password } = credentials;
@@ -19,20 +43,19 @@ export default {
 
           // console.log("Auth attempt to:", backendUrl);
 
+          const clientIp = getClientIp(request);
           const res = await fetch(backendUrl, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
+              ...(clientIp ? { "X-Forwarded-For": clientIp } : {}),
             },
             body: JSON.stringify({ email, password }),
           });
 
-          // console.log("Authorize response status:", res.status);
-
-          if (!res.ok) {
-            // console.log("Auth failed with status:", res.status);
-            return null;
-          }
+          if (res.status === 429) throw new RateLimitedError();
+          if (res.status === 403) throw new InactiveAccountError();
+          if (!res.ok) return null;
 
           const data = await res.json();
           // console.log("Auth response data:", data);
@@ -65,6 +88,8 @@ export default {
             roles: roles ?? [],
           };
         } catch (err) {
+          // Let the specific sign-in errors reach the login page
+          if (err instanceof CredentialsSignin) throw err;
           console.error("Authorize error:", err);
           return null;
         }

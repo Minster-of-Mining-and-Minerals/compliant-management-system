@@ -2,7 +2,6 @@
 import { useSession } from "next-auth/react";
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useGetRolesQuery } from "@/redux/api/roleApi";
 import {
@@ -24,8 +23,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useGetSectorNodesQuery, useGetSectorNodesWithFlatChildrenQuery } from "@/redux/api/sectorNodeApi";
+import { useGetSectorNodesWithFlatChildrenQuery } from "@/redux/api/sectorNodeApi";
 import { SectorNode } from "@/redux/types/sectorNode";
+import { Field, focusFirstInvalid } from "@/components/ui/field";
+import { firstError, hasErrors, rules, type FormErrors, serverFieldErrors } from "@/utils/validation";
+
+type UserField = "fullName" | "email" | "phoneNumber" | "roles";
+const labelClass = "block text-sm text-golden-dark font-medium";
 
 interface CreateUserModalProps {
   user_type?: string;
@@ -49,6 +53,10 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
   const [sectorId, setSectorId] = useState("");
   const [departments, setDepartments] = useState<SectorNode[]>([]);
   const [departmentId, setDepartmentId] = useState("");
+  const [errors, setErrors] = useState<FormErrors<UserField>>({});
+
+  const clearError = (field: UserField) =>
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
 
   const { data: rolesResponse } = useGetRolesQuery();
   const { data = [] } = useGetSectorNodesWithFlatChildrenQuery();
@@ -75,9 +83,26 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
     setDepartments(selectedSector?.children || []);
   };
 
+  // Same rules as the backend create-user validator; all errors shown at once
+  const validate = (): FormErrors<UserField> => ({
+    fullName: firstError(
+      rules.required(fullName, "Full name is required"),
+      rules.minLength(fullName, 3, "Full name"),
+      rules.maxLength(fullName, 100, "Full name"),
+    ),
+    email: firstError(rules.required(email, "Email is required"), rules.email(email)),
+    phoneNumber: firstError(
+      rules.required(phoneNumber, "Phone number is required"),
+      rules.ethiopianPhone(phoneNumber),
+    ),
+    roles: rules.required(selectedRoles, "Select at least one role"),
+  });
+
   const handleSubmit = async () => {
-    if (!fullName || !email || !selectedRoles.length) {
-      toast.error("Please fill all required fields");
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (hasErrors(nextErrors)) {
+      focusFirstInvalid();
       return;
     }
 
@@ -87,8 +112,8 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
     }
 
     const payload: CreateUserPayload = {
-      full_name: fullName,
-      email,
+      full_name: fullName.trim(),
+      email: email.trim(),
       role_ids: selectedRoles,
       user_type_id: userTypeId || "",
       ...(
@@ -99,7 +124,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
             : {}
       ),
       ...(departmentId && { department_id: departmentId }),
-      ...(phoneNumber && { phone_number: phoneNumber }),
+      ...(phoneNumber && { phone_number: phoneNumber.replace(/\s+/g, "") }),
       ...(userTypeId && { user_type_id: userTypeId }),
     };
 
@@ -108,6 +133,13 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
       toast.success("User created successfully!");
       handleClose();
     } catch (error: any) {
+      // Validation / "already exists" errors from the server go under their fields
+      const fieldErrors = serverFieldErrors(error, { full_name: "fullName", email: "email", phone_number: "phoneNumber", role_ids: "roles" });
+      if (fieldErrors) {
+        setErrors(fieldErrors);
+        focusFirstInvalid();
+        return;
+      }
       toast.error(error?.data?.message || "Failed to create user");
     }
   };
@@ -117,6 +149,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
     setEmail("");
     setPhoneNumber("");
     setSelectedRoles([]);
+    setErrors({});
     onClose();
   };
 
@@ -149,17 +182,15 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
           <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4  mt-2 pr-2">
             {/* Sector Selection (only if not passed from parent) */}
             {!sector_node_id && user_type === "internal" && (
-              <div className="w-full space-y-2">
-                <Label className="block text-sm text-golden-dark font-medium mb-2">
-                  Sector <span className="text-red-500">*</span>
-                </Label>
-
+              <div className="w-full">
                 <Select
                   value={sectorId} onValueChange={handleSectorChange} disabled={isLoading}
                 >
-                  <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
-                    <SelectValue placeholder="Select Sector" />
-                  </SelectTrigger>
+                  <Field label="Sector" labelClassName={labelClass}>
+                    <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
+                      <SelectValue placeholder="Select Sector" />
+                    </SelectTrigger>
+                  </Field>
 
                   <SelectContent className="text-primary bg-white max-h-64 overflow-y-auto">
                     {sectors.map((s: any) => (
@@ -175,19 +206,17 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
               </div>
             )}
             {/* Department Selection */}
-            <div className="w-full space-y-2">
-              <Label className="block text-sm text-golden-dark font-medium mb-2">
-                Department <span className="text-red-500">*</span>
-              </Label>
-
+            <div className="w-full">
               <Select
                 value={departmentId}
                 onValueChange={setDepartmentId}
                 disabled={!sectorId || isLoading}
               >
-                <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
-                  <SelectValue placeholder="Select Department" />
-                </SelectTrigger>
+                <Field label="Department" labelClassName={labelClass}>
+                  <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
+                    <SelectValue placeholder="Select Department" />
+                  </SelectTrigger>
+                </Field>
 
                 <SelectContent className="text-primary bg-white max-h-64 overflow-y-auto">
                   {departments.map((dept) => (
@@ -202,52 +231,58 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label className="block text-sm text-golden-dark font-medium mb-2">
-                Full Name <span className="text-red-500">*</span>
-              </Label>
+            <Field label="Full Name" required error={errors.fullName} labelClassName={labelClass}>
               <Input
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  clearError("fullName");
+                }}
                 placeholder="John Doe"
                 className="w-full h-12 border border-golden-dark "
               />
-            </div>
-            <div className="space-y-2">
-              <Label className="block text-sm text-golden-dark font-medium mb-2">
-                Phone Number <span className="text-red-500">*</span>
-              </Label>
+            </Field>
+            <Field
+              label="Phone Number"
+              required
+              error={errors.phoneNumber}
+              description="Format: +2519XXXXXXXX or 09XXXXXXXX"
+              labelClassName={labelClass}
+            >
               <Input
+                type="tel"
+                inputMode="tel"
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="+251 9xxxxxxx"
+                onChange={(e) => {
+                  setPhoneNumber(e.target.value);
+                  clearError("phoneNumber");
+                }}
+                placeholder="+2519XXXXXXXX"
                 className="w-full h-12 border border-golden-dark "
               />
-            </div>
-            <div className="space-y-2">
-              <Label className="block text-sm text-golden-dark font-medium mb-2">
-                Email <span className="text-red-500">*</span>
-              </Label>
+            </Field>
+            <Field label="Email" required error={errors.email} labelClassName={labelClass}>
               <Input
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearError("email");
+                }}
                 placeholder="john@example.com"
                 className="w-full h-12 border border-golden-dark"
               />
-            </div>
+            </Field>
             {/* ROLE */}
             {/* ROLE MULTI SELECT */}
 
-            <div className="w-full space-y-2">
-              <Label className="text-sm font-medium text-golden-dark">
-                Role <span className="text-red-500">*</span>
-              </Label>
+            <div className="w-full">
               <Popover>
+                <Field label="Role" required error={errors.roles} labelClassName={labelClass}>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="w-full max-h-28 min-h-12 h-fit border border-golden-dark p-2 rounded-md mt-1 text-primary bg-white hover:bg-gray-50 focus:outline-none focus:ring-1 focus:ring-golden-dark   transition-all duration-200"
+                    className="w-full max-h-28 min-h-12 h-fit border border-golden-dark p-2 rounded-md text-primary bg-white hover:bg-gray-50 focus:outline-none focus:ring-1 focus:ring-golden-dark aria-invalid:border-destructive transition-all duration-200"
                   >
                     <div className="flex flex-wrap items-center gap-2 w-full">
                       {selectedRoles.length === 0 && (
@@ -293,6 +328,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                     </div>
                   </button>
                 </PopoverTrigger>
+                </Field>
 
                 <PopoverContent
                   className="w-[300px] p-2 bg-white"
@@ -307,6 +343,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                           type="button"
                           onClick={() => {
                             setSelectedRoles((prev) => [...prev, r.role_id]);
+                            clearError("roles");
                           }}
                           className="w-full text-left px-3 py-2 text-sm text-primary hover:bg-primary/10 rounded-md cursor-pointer transition-colors"
                         >

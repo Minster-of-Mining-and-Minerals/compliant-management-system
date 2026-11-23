@@ -49,7 +49,7 @@ const updateRepresentativeSchema = Joi.object({
 
 // =================== Validators ===================
 exports.validateAssignRepresentative = (req, res, next) => {
-    const { error } = assignRepresentativeSchema.validate(req.body, { abortEarly: true });
+    const { error } = assignRepresentativeSchema.validate(req.body, { abortEarly: false });
     if (error) {
         return res.status(400).json({ success: false, message: error.details[0].message });
     }
@@ -57,7 +57,7 @@ exports.validateAssignRepresentative = (req, res, next) => {
 };
 
 exports.validateUpdateRepresentative = (req, res, next) => {
-    const { error } = updateRepresentativeSchema.validate(req.body, { abortEarly: true });
+    const { error } = updateRepresentativeSchema.validate(req.body, { abortEarly: false });
     if (error) {
         return res.status(400).json({ success: false, message: error.details[0].message });
     }

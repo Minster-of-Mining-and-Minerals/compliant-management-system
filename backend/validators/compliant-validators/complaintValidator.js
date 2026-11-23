@@ -1,5 +1,6 @@
 "use strict";
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 const { validate: isUuid } = require("uuid");
 
 // =================== Create Complaint Schema ===================
@@ -173,13 +174,14 @@ const createInternalComplaintSchema = Joi.object({
 // =================== Validators ===================
 exports.validateCreateComplaint = (req, res, next) => {
   const { error } = createComplaintSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -188,13 +190,14 @@ exports.validateCreateComplaint = (req, res, next) => {
 
 exports.validateCreateInternalComplaint = (req, res, next) => {
   const { error } = createInternalComplaintSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -217,13 +220,14 @@ exports.validateCreateInternalComplaint = (req, res, next) => {
 
 exports.validateUpdateComplaint = (req, res, next) => {
   const { error } = updateComplaintSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 

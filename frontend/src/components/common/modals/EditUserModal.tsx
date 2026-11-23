@@ -6,7 +6,7 @@ import { Check, ChevronDown, Loader2, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, focusFirstInvalid } from "@/components/ui/field";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,7 @@ import { useGetRolesQuery } from "@/redux/api/roleApi";
 import { useGetUserByIdQuery, useUpdateUserMutation } from "@/redux/api/userApi";
 import { useGetSectorNodesWithFlatChildrenQuery } from "@/redux/api/sectorNodeApi";
 import { UpdateUserPayload } from "@/redux/types/user";
+import { firstError, hasErrors, rules, type FormErrors, serverFieldErrors } from "@/utils/validation";
 
 interface EditUserModalProps {
   /** User to edit; the modal is open while this is set. */
@@ -35,8 +36,6 @@ interface EditUserModalProps {
   userType: "internal" | "external";
   onClose: () => void;
 }
-
-const ETHIOPIAN_PHONE_REGEX = /^(\+251|0)(9|7)\d{8}$/;
 
 const labelClass = "text-sm font-semibold text-slate-700";
 const fieldClass = "h-11 w-full border-slate-300 bg-white text-slate-900";
@@ -70,6 +69,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
 
   const [initial, setInitial] = useState<FormState | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
+  const [errors, setErrors] = useState<FormErrors<"fullName" | "email" | "phoneNumber" | "roleIds">>({});
 
   // Prefill once the user is loaded
   useEffect(() => {
@@ -93,6 +93,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
     if (!isOpen) {
       setInitial(null);
       setForm(null);
+      setErrors({});
     }
   }, [isOpen]);
 
@@ -101,24 +102,38 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
     [sectors, form?.sectorId]
   );
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
+    setErrors((prev) => (key in prev ? { ...prev, [key]: undefined } : prev));
+  };
 
   const handleSubmit = async () => {
     if (!form || !initial || !userId) return;
 
-    if (form.fullName.trim().length < 3) return toast.error("Full name must be at least 3 characters");
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return toast.error("Enter a valid email address");
-    if (form.phoneNumber && form.phoneNumber !== initial.phoneNumber && !ETHIOPIAN_PHONE_REGEX.test(form.phoneNumber.trim())) {
-      return toast.error("Phone number must be like +2519XXXXXXXX or 09XXXXXXXX");
+    // Same rules as the backend update-user validator; all errors shown at once
+    const phoneChanged = form.phoneNumber.trim() !== initial.phoneNumber;
+    const nextErrors = {
+      fullName: firstError(
+        rules.required(form.fullName, "Full name is required"),
+        rules.minLength(form.fullName, 3, "Full name"),
+        rules.maxLength(form.fullName, 100, "Full name"),
+      ),
+      email: firstError(rules.required(form.email, "Email is required"), rules.email(form.email)),
+      phoneNumber:
+        phoneChanged && form.phoneNumber.trim() ? rules.ethiopianPhone(form.phoneNumber) : undefined,
+      roleIds: rules.required(form.roleIds, "Select at least one role"),
+    };
+    setErrors(nextErrors);
+    if (hasErrors(nextErrors)) {
+      focusFirstInvalid();
+      return;
     }
-    if (form.roleIds.length === 0) return toast.error("Select at least one role");
 
     // Send only what changed
     const data: UpdateUserPayload = {};
     if (form.fullName.trim() !== initial.fullName) data.full_name = form.fullName.trim();
     if (form.email.trim() !== initial.email) data.email = form.email.trim();
-    if (form.phoneNumber.trim() !== initial.phoneNumber) data.phone_number = form.phoneNumber.trim();
+    if (phoneChanged) data.phone_number = form.phoneNumber.replace(/\s+/g, "");
     if (form.isActive !== initial.isActive) data.is_active = form.isActive;
     if (userType === "internal") {
       if (form.sectorId && form.sectorId !== initial.sectorId) data.sector_node_id = form.sectorId;
@@ -139,6 +154,13 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
       toast.success("User updated successfully");
       onClose();
     } catch (error: any) {
+      // Validation / "already exists" errors from the server go under their fields
+      const fieldErrors = serverFieldErrors(error, { full_name: "fullName", email: "email", phone_number: "phoneNumber", role_ids: "roleIds" });
+      if (fieldErrors) {
+        setErrors(fieldErrors);
+        focusFirstInvalid();
+        return;
+      }
       toast.error(error?.data?.message || "Failed to update user");
     }
   };
@@ -154,42 +176,47 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
         {loadingUser || !form ? (
           <div className="flex min-h-[240px] items-center justify-center">
             {isError ? (
-              <p className="text-sm text-red-600">Failed to load user.</p>
+              <p role="alert" className="text-sm text-destructive">Failed to load user.</p>
             ) : (
               <Loader2 className="h-7 w-7 animate-spin text-primary" />
             )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 py-2 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label className={labelClass}>Full Name <span className="text-red-500">*</span></Label>
+            <Field label="Full Name" required error={errors.fullName} labelClassName={labelClass}>
               <Input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} className={fieldClass} />
-            </div>
-            <div className="space-y-2">
-              <Label className={labelClass}>Phone Number</Label>
+            </Field>
+            <Field
+              label="Phone Number"
+              error={errors.phoneNumber}
+              description="Format: +2519XXXXXXXX or 09XXXXXXXX"
+              labelClassName={labelClass}
+            >
               <Input
+                type="tel"
+                inputMode="tel"
                 value={form.phoneNumber}
                 onChange={(e) => set("phoneNumber", e.target.value)}
                 placeholder="+2519XXXXXXXX"
                 className={fieldClass}
               />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label className={labelClass}>Email <span className="text-red-500">*</span></Label>
+            </Field>
+            <Field label="Email" required error={errors.email} labelClassName={labelClass} className="md:col-span-2">
               <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} className={fieldClass} />
-            </div>
+            </Field>
 
             {userType === "internal" && (
               <>
-                <div className="space-y-2">
-                  <Label className={labelClass}>Sector</Label>
+                <div>
                   <Select
                     value={form.sectorId}
                     onValueChange={(v) => setForm((prev) => (prev ? { ...prev, sectorId: v, departmentId: "" } : prev))}
                   >
-                    <SelectTrigger className={fieldClass}>
-                      <SelectValue placeholder="Select sector" />
-                    </SelectTrigger>
+                    <Field label="Sector" labelClassName={labelClass}>
+                      <SelectTrigger className={fieldClass}>
+                        <SelectValue placeholder="Select sector" />
+                      </SelectTrigger>
+                    </Field>
                     <SelectContent className="max-h-64 bg-white">
                       {sectors.map((s: any) => (
                         <SelectItem key={s.sector_node_id} value={s.sector_node_id}>{s.name}</SelectItem>
@@ -197,16 +224,17 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label className={labelClass}>Department</Label>
+                <div>
                   <Select
                     value={form.departmentId}
                     onValueChange={(v) => set("departmentId", v)}
                     disabled={!form.sectorId || departments.length === 0}
                   >
-                    <SelectTrigger className={fieldClass}>
-                      <SelectValue placeholder={departments.length ? "Select department" : "No departments"} />
-                    </SelectTrigger>
+                    <Field label="Department" labelClassName={labelClass}>
+                      <SelectTrigger className={fieldClass}>
+                        <SelectValue placeholder={departments.length ? "Select department" : "No departments"} />
+                      </SelectTrigger>
+                    </Field>
                     <SelectContent className="max-h-64 bg-white">
                       {departments.map((d: any) => (
                         <SelectItem key={d.sector_node_id} value={d.sector_node_id}>{d.name}</SelectItem>
@@ -218,13 +246,13 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
             )}
 
             {/* Roles (multi-select) */}
-            <div className="space-y-2 md:col-span-2">
-              <Label className={labelClass}>Roles <span className="text-red-500">*</span></Label>
+            <div className="md:col-span-2">
               <Popover>
+                <Field label="Roles" required error={errors.roleIds} labelClassName={labelClass}>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="flex min-h-11 w-full flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white p-2 text-left hover:bg-slate-50"
+                    className="flex min-h-11 w-full flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white p-2 text-left hover:bg-slate-50 aria-invalid:border-destructive"
                   >
                     {form.roleIds.length === 0 && <span className="text-sm text-slate-400">Select roles</span>}
                     {form.roleIds.map((id) => {
@@ -251,6 +279,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
                     <ChevronDown className="ml-auto h-4 w-4 text-slate-400" />
                   </button>
                 </PopoverTrigger>
+                </Field>
                 <PopoverContent className="w-[300px] bg-white p-2" align="start">
                   <div className="max-h-64 overflow-y-auto">
                     {roles.map((r: any) => {

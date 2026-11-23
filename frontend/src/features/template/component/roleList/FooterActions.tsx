@@ -5,17 +5,11 @@ import { useRouter } from "next/navigation";
 interface FooterActionsProps {
   isLoading: boolean;
   isEditMode: boolean;
-  name: string;
-  selectedPermissionsCount: number;
-  onSubmit: () => void;
 }
 
 export const FooterActions: React.FC<FooterActionsProps> = ({
   isLoading,
   isEditMode,
-  name,
-  selectedPermissionsCount,
-  onSubmit,
 }) => {
   const router = useRouter();
 
@@ -27,17 +21,14 @@ export const FooterActions: React.FC<FooterActionsProps> = ({
             type="button"
             variant="outline"
             className="min-w-[150px] text-primary text-base border-golden-dark10 bg-golden-metallic hover:bg-golden-dark30"
-            onClick={() => router.push("/role")}
+            onClick={() => router.push("/users/roles")}
             disabled={isLoading}
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            onClick={onSubmit}
-            disabled={
-              isLoading || !name.trim() || selectedPermissionsCount === 0
-            }
+            disabled={isLoading}
             className="min-w-[150px] text-base bg-primary hover:bg-primary/90"
           >
             {isLoading ? (

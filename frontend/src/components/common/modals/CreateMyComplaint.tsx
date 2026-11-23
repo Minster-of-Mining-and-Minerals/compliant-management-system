@@ -20,6 +20,11 @@ import { useGetMySectorDepartmentsQuery } from "@/redux/api/sectorNodeApi";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { SectorNode } from "@/redux/types/sectorNode";
+import { Field, focusFirstInvalid } from "@/components/ui/field";
+import { firstError, hasErrors, rules, type FormErrors, serverFieldErrors } from "@/utils/validation";
+
+type InternalComplaintField = "category" | "targetUser" | "targetDepartment" | "description";
+const labelClass = "block text-sm font-normal text-golden-dark";
 
 interface CreateMyComplaintProps {
     isOpen: boolean;
@@ -53,6 +58,10 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
 
     const [incidentDate, setIncidentDate] = useState("");
     const [requestedAction, setRequestedAction] = useState("");
+    const [errors, setErrors] = useState<FormErrors<InternalComplaintField>>({});
+
+    const clearError = (field: InternalComplaintField) =>
+        setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
 
     const { data: sectorNodesData = [] } = useGetSectorNodesWithFlatChildrenQuery(undefined, {
         skip: !isOpen,
@@ -140,6 +149,7 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
         setIncidentDate("");
         setRequestedAction("");
         setFormValues({ attachment_id: [] });
+        setErrors({});
 
         if (complaintCategories.length > 0) {
             setComplaintCategoryId(complaintCategories[0].category_id);
@@ -158,30 +168,33 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!complaintDescription.trim()) {
-            toast.error("Please provide a description for your complaint");
+        // Same rules as the backend internal-complaint validator; all errors shown at once
+        const nextErrors: FormErrors<InternalComplaintField> = {
+            category: rules.required(complaintCategoryId, "Select a category"),
+            targetUser:
+                targetType === "person"
+                    ? rules.required(targetUserId, "Select the person you are raising this complaint against")
+                    : undefined,
+            targetDepartment:
+                targetType === "department"
+                    ? rules.required(targetDepartmentId, "Select the department you are raising this complaint against")
+                    : undefined,
+            description: firstError(
+                rules.required(complaintDescription, "Description is required"),
+                rules.minLength(complaintDescription, 10, "Description"),
+            ),
+        };
+        setErrors(nextErrors);
+        if (hasErrors(nextErrors)) {
+            focusFirstInvalid();
             return;
         }
 
+        // Account problem, not a field error: keep it as a message
         if (!sectorId && !session?.user?.department?.sector_node_id) {
             toast.error(
                 "Your account must be assigned to a sector or department before filing internal complaints",
             );
-            return;
-        }
-
-        if (!complaintCategoryId) {
-            toast.error("Please select a category");
-            return;
-        }
-
-        if (targetType === "person" && !targetUserId) {
-            toast.error("Please select the person you are raising this complaint against");
-            return;
-        }
-
-        if (targetType === "department" && !targetDepartmentId) {
-            toast.error("Please select the department you are raising this complaint against");
             return;
         }
 
@@ -212,6 +225,13 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
             resetForm();
             onClose();
         } catch (err: any) {
+            // Validation / "already exists" errors from the server go under their fields
+            const fieldErrors = serverFieldErrors(err, { category_id: "category", target_user_id: "targetUser", department_id: "targetDepartment", description: "description" });
+            if (fieldErrors) {
+              setErrors(fieldErrors);
+              focusFirstInvalid();
+              return;
+            }
             toast.error(
                 err?.data?.message || err?.message || "An unexpected error occurred",
             );
@@ -238,27 +258,25 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleSubmit} noValidate>
                     <div className="flex justify-between items-center mb-4">
                         <h1 className="block text-primary font-semibold text-lg">
                             {selectedSector?.name ?? session?.user?.sector?.name ?? "Your sector"}
                         </h1>
                         <div className="min-w-40">
-                            <label
-                                htmlFor="complaintCategory"
-                                className="block text-sm text-golden-dark"
-                            >
-                                Category
-                                <span className="text-red-500"> *</span>
-                            </label>
                             <Select
                                 value={complaintCategoryId}
-                                onValueChange={handleComplaintCategoryChange}
+                                onValueChange={(v) => {
+                                    handleComplaintCategoryChange(v);
+                                    clearError("category");
+                                }}
                                 disabled={isSubmitting}
                             >
-                                <SelectTrigger className="w-full h-12 mt-1">
-                                    <SelectValue placeholder="Select category" />
-                                </SelectTrigger>
+                                <Field id="complaintCategory" label="Category" required error={errors.category} labelClassName={labelClass}>
+                                    <SelectTrigger className="w-full h-12">
+                                        <SelectValue placeholder="Select category" />
+                                    </SelectTrigger>
+                                </Field>
                                 <SelectContent>
                                     {complaintCategories.map((category) => (
                                         <SelectItem
@@ -275,18 +293,19 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
 
                     <div className="mt-4 gap-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 w-full">
                         <div className="w-full">
-                            <label className="block text-sm text-golden-dark">
-                                Raise Against
-                                <span className="text-red-500"> *</span>
-                            </label>
                             <Select
                                 value={targetType}
-                                onValueChange={(v) => handleTargetTypeChange(v as TargetType)}
+                                onValueChange={(v) => {
+                                    handleTargetTypeChange(v as TargetType);
+                                    setErrors((prev) => ({ ...prev, targetUser: undefined, targetDepartment: undefined }));
+                                }}
                                 disabled={isSubmitting}
                             >
-                                <SelectTrigger className="w-full h-12 mt-1">
-                                    <SelectValue placeholder="Select target type" />
-                                </SelectTrigger>
+                                <Field label="Raise Against" required labelClassName={labelClass}>
+                                    <SelectTrigger className="w-full h-12">
+                                        <SelectValue placeholder="Select target type" />
+                                    </SelectTrigger>
+                                </Field>
                                 <SelectContent>
                                     <SelectItem value="person">Person</SelectItem>
                                     <SelectItem value="department">Department</SelectItem>
@@ -296,18 +315,19 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
 
                         {targetType === "person" ? (
                             <div className="w-full md:col-span-2">
-                                <label className="block text-sm text-golden-dark">
-                                    Person in your sector
-                                    <span className="text-red-500"> *</span>
-                                </label>
                                 <Select
                                     value={targetUserId}
-                                    onValueChange={setTargetUserId}
+                                    onValueChange={(v) => {
+                                        setTargetUserId(v);
+                                        clearError("targetUser");
+                                    }}
                                     disabled={isSubmitting}
                                 >
-                                    <SelectTrigger className="w-full h-12 mt-1">
-                                        <SelectValue placeholder="Select colleague" />
-                                    </SelectTrigger>
+                                    <Field label="Person in your sector" required error={errors.targetUser} labelClassName={labelClass}>
+                                        <SelectTrigger className="w-full h-12">
+                                            <SelectValue placeholder="Select colleague" />
+                                        </SelectTrigger>
+                                    </Field>
                                     <SelectContent>
                                         {sameSectorUsers.map((user) => (
                                             <SelectItem key={user.user_id} value={user.user_id}>
@@ -320,25 +340,26 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
                                     </SelectContent>
                                 </Select>
                                 {sameSectorUsersError && (
-                                    <p className="text-xs text-amber-700 mt-1">
+                                    <p role="status" className="text-sm text-amber-700 mt-1.5">
                                         Could not load colleagues. Ensure your account has a sector or department assigned.
                                     </p>
                                 )}
                             </div>
                         ) : (
                             <div className="w-full md:col-span-2">
-                                <label className="block text-sm text-golden-dark">
-                                    Department in your sector
-                                    <span className="text-red-500"> *</span>
-                                </label>
                                 <Select
                                     value={targetDepartmentId}
-                                    onValueChange={setTargetDepartmentId}
+                                    onValueChange={(v) => {
+                                        setTargetDepartmentId(v);
+                                        clearError("targetDepartment");
+                                    }}
                                     disabled={isSubmitting}
                                 >
-                                    <SelectTrigger className="w-full h-12 mt-1">
-                                        <SelectValue placeholder="Select department" />
-                                    </SelectTrigger>
+                                    <Field label="Department in your sector" required error={errors.targetDepartment} labelClassName={labelClass}>
+                                        <SelectTrigger className="w-full h-12">
+                                            <SelectValue placeholder="Select department" />
+                                        </SelectTrigger>
+                                    </Field>
                                     <SelectContent>
                                         {departmentOptions.map((dept: SectorNode) => (
                                             <SelectItem
@@ -353,60 +374,53 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
                             </div>
                         )}
 
-                        <div className="w-full">
-                            <label
-                                htmlFor="dateOfIncident"
-                                className="block text-sm text-golden-dark"
-                            >
-                                Incident Date
-                            </label>
+                        <Field id="dateOfIncident" label="Incident Date" labelClassName={labelClass}>
                             <Input
                                 type="date"
-                                id="dateOfIncident"
-                                className="mt-1 w-full h-10 rounded-md text-sm border-golden-dark focus:border-none"
+                                className="w-full h-10 rounded-md text-sm border-golden-dark focus:border-none"
                                 value={incidentDate}
                                 onChange={(e) => setIncidentDate(e.target.value)}
                                 disabled={isSubmitting}
                             />
-                        </div>
+                        </Field>
 
-                        <div className="w-full md:col-span-2">
-                            <label
-                                htmlFor="complaintDescription"
-                                className="block text-sm text-golden-dark"
-                            >
-                                Description
-                                <span className="text-red-500"> *</span>
-                            </label>
+                        <Field
+                            id="complaintDescription"
+                            label="Description"
+                            required
+                            error={errors.description}
+                            description="At least 10 characters"
+                            className="md:col-span-2"
+                            labelClassName={labelClass}
+                        >
                             <TextArea
                                 placeholder="Describe your complaint"
                                 rows={3}
-                                id="complaintDescription"
-                                className="mt-1 w-full rounded-md text-sm focus:border-none"
+                                className="w-full rounded-md text-sm focus:border-none"
                                 value={complaintDescription}
-                                onChange={(val) => setComplaintDescription(val)}
+                                onChange={(val) => {
+                                    setComplaintDescription(val);
+                                    clearError("description");
+                                }}
                                 disabled={isSubmitting}
                             />
-                        </div>
+                        </Field>
 
-                        <div className="w-full md:col-span-2">
-                            <label
-                                htmlFor="requestedAction"
-                                className="block text-sm text-golden-dark"
-                            >
-                                Requested Action
-                                <span className="text-gray-500"> (Optional)</span>
-                            </label>
+                        <Field
+                            id="requestedAction"
+                            label={<>Requested Action <span className="text-gray-500">(Optional)</span></>}
+                            className="md:col-span-2"
+                            labelClassName={labelClass}
+                        >
                             <TextArea
                                 placeholder="Enter requested action"
                                 rows={3}
-                                id="requestedAction"
-                                className="mt-1 w-full rounded-md text-sm border-golden-dark focus:border-none"
+                                className="w-full rounded-md text-sm border-golden-dark focus:border-none"
                                 value={requestedAction}
                                 onChange={(val) => setRequestedAction(val)}
                                 disabled={isSubmitting}
                             />
-                        </div>
+                        </Field>
 
                         <div className="w-full">
                             <label className="block text-sm text-golden-dark">
@@ -436,13 +450,7 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
                         </Button>
                         <Button
                             type="submit"
-                            disabled={
-                                isSubmitting ||
-                                !complaintCategoryId ||
-                                !complaintDescription.trim() ||
-                                (targetType === "person" && !targetUserId) ||
-                                (targetType === "department" && !targetDepartmentId)
-                            }
+                            disabled={isSubmitting}
                             className="bg-primary min-w-52 hover:bg-primary/90 h-12 text-base text-white py-1 rounded-md shadow-md disabled:opacity-70"
                         >
                             {isSubmitting ? "Submitting..." : "Submit Complaint"}

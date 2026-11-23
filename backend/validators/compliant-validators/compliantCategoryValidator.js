@@ -1,5 +1,6 @@
 "use strict";
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 const { validate: isUuid } = require("uuid");
 
 // =================== Create Complaint Category Schema ===================
@@ -99,7 +100,7 @@ const queryParamsSchema = Joi.object({
 // =================== Validators ===================
 exports.validateCreateComplaintCategory = (req, res, next) => {
   const { error } = createComplaintCategorySchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
     allowUnknown: false,
   });
 
@@ -107,6 +108,7 @@ exports.validateCreateComplaintCategory = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -115,7 +117,7 @@ exports.validateCreateComplaintCategory = (req, res, next) => {
 
 exports.validateUpdateComplaintCategory = (req, res, next) => {
   const { error } = updateComplaintCategorySchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
     allowUnknown: false,
   });
 
@@ -123,6 +125,7 @@ exports.validateUpdateComplaintCategory = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -133,7 +136,7 @@ exports.validateIdParam = (req, res, next) => {
   const { error } = idParamSchema.validate(
     { id: req.params.id },
     {
-      abortEarly: true,
+      abortEarly: false,
     },
   );
 
@@ -141,6 +144,7 @@ exports.validateIdParam = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -149,7 +153,7 @@ exports.validateIdParam = (req, res, next) => {
 
 exports.validateQueryParams = (req, res, next) => {
   const { error } = queryParamsSchema.validate(req.query, {
-    abortEarly: true,
+    abortEarly: false,
     allowUnknown: true,
   });
 
@@ -157,6 +161,7 @@ exports.validateQueryParams = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 

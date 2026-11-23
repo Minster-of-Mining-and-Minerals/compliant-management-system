@@ -12,7 +12,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useChangePasswordMutation } from "@/redux/api/userApi";
 import { useRouter } from "@/i18n/navigation";
 import { getSession, useSession } from "next-auth/react";
@@ -115,13 +115,6 @@ function ChangePasswordForm({ isFirstLogin }: { isFirstLogin: boolean }) {
     }
   };
 
-  const onInvalid = () => {
-    const firstError = Object.values(form.formState.errors)[0]?.message;
-    if (firstError) {
-      toast.error(String(firstError));
-    }
-  };
-
   const passwordField = (
     name: "current_password" | "new_password" | "confirm_password",
     label: string,
@@ -133,7 +126,7 @@ function ChangePasswordForm({ isFirstLogin }: { isFirstLogin: boolean }) {
       name={name}
       render={({ field }) => (
         <FormItem className="space-y-0">
-          <FormLabel className={authLabelClass}>{label}</FormLabel>
+          <FormLabel required className={authLabelClass}>{label}</FormLabel>
           <div className="relative">
             <AuthInputIcon><Lock /></AuthInputIcon>
             <FormControl>
@@ -166,7 +159,7 @@ function ChangePasswordForm({ isFirstLogin }: { isFirstLogin: boolean }) {
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+        onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
         {!isFirstLogin && passwordField("current_password", "Current password", "current-password", true)}

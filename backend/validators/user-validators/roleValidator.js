@@ -1,4 +1,5 @@
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 
 const createRoleSchema = Joi.object({
   name: Joi.string().trim().required().messages({
@@ -85,6 +86,7 @@ exports.validateCreateRole = (req, res, next) => {
       success: false,
       message: "Validation error",
       errors: error.details.map((e) => e.message),
+      fields: toFieldErrors(error),
     });
   next();
 };
@@ -138,6 +140,7 @@ exports.validateCreateRole = (req, res, next) => {
       success: false,
       message: "Validation error",
       errors: error.details.map((e) => e.message),
+      fields: toFieldErrors(error),
     });
   next();
 };
@@ -149,6 +152,7 @@ exports.validateUpdateRole = (req, res, next) => {
       success: false,
       message: "Validation error",
       errors: error.details.map((e) => e.message),
+      fields: toFieldErrors(error),
     });
   next();
 };

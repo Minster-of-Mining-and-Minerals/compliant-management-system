@@ -1,5 +1,6 @@
 "use strict";
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 const { validate: isUuid } = require("uuid");
 
 // =================== Create Sector Node Schema ===================
@@ -84,13 +85,14 @@ const updateSectorNodeSchema = Joi.object({
 // =================== Validators ===================
 exports.validateCreateSectorNode = (req, res, next) => {
   const { error } = createSectorNodeSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -99,13 +101,14 @@ exports.validateCreateSectorNode = (req, res, next) => {
 
 exports.validateUpdateSectorNode = (req, res, next) => {
   const { error } = updateSectorNodeSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 

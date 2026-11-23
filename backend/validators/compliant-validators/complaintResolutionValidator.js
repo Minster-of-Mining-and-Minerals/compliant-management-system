@@ -1,5 +1,6 @@
 "use strict";
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 const { validate: isUuid } = require("uuid");
 
 // =================== Resolve Complaint Schema ===================
@@ -85,13 +86,14 @@ const userIdParamsSchema = Joi.object({
 // =================== Validators ===================
 exports.validateResolveComplaint = (req, res, next) => {
   const { error } = resolveComplaintSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -100,13 +102,14 @@ exports.validateResolveComplaint = (req, res, next) => {
 
 exports.validateResolutionIdParam = (req, res, next) => {
   const { error } = resolutionIdParamsSchema.validate(req.params, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -115,13 +118,14 @@ exports.validateResolutionIdParam = (req, res, next) => {
 
 exports.validateComplaintIdParam = (req, res, next) => {
   const { error } = complaintIdParamsSchema.validate(req.params, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -130,13 +134,14 @@ exports.validateComplaintIdParam = (req, res, next) => {
 
 exports.validateUserIdParam = (req, res, next) => {
   const { error } = userIdParamsSchema.validate(req.params, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 

@@ -1,4 +1,5 @@
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 
 
 const loginSchema = Joi.object({
@@ -25,6 +26,7 @@ exports.validateLogin = (req, res, next) => {
   if (error) {
     return res.status(400).json({
       errors: error.details.map((err) => err.message),
+      fields: toFieldErrors(error),
     });
   }
   next();
@@ -36,6 +38,7 @@ exports.validateLogout = (req, res, next) => {
   if (error) {
     return res.status(400).json({
       errors: error.details.map((err) => err.message),
+      fields: toFieldErrors(error),
     });
   }
   next();

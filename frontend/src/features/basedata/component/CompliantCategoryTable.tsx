@@ -7,7 +7,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Plus, Eye, Edit, Trash, ToggleLeft, ToggleRight } from "lucide-react";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import type { FilterField, ActionButton } from "@/types/tableLayout";
 import {
     useGetComplaintCategoriesQuery,

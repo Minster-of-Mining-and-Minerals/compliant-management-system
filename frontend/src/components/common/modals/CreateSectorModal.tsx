@@ -20,6 +20,10 @@ import { SectorNode } from "@/redux/types/sectorNode";
 import { TextArea } from "@/components/ui/textarea";
 import { shortenText } from "@/utils/shortenText";
 import { buildSectorTree } from "@/utils/buildSectorTree";
+import { Field, FieldMessage, focusFirstInvalid } from "@/components/ui/field";
+import { hasErrors, validateSectorFields, type FormErrors, serverFieldErrors } from "@/utils/validation";
+
+const nameLabelClass = "block text-sm text-primary font-medium";
 
 interface SectorCreationProps {
     parent_sector_node_id?: string | null;
@@ -44,6 +48,10 @@ export function CreateSectorModal({
     // Amharic name/description — optional, the public pages fall back to English
     const [nameAm, setNameAm] = useState("");
     const [descriptionAm, setDescriptionAm] = useState("");
+    const [errors, setErrors] = useState<FormErrors<"name" | "nameAm">>({});
+
+    const clearError = (field: "name" | "nameAm") =>
+        setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
 
     // Track if parent is selected (for showing fields with animation)
     const isParentSelected = parent_sector_node_id !== null && parent_sector_node_id !== undefined
@@ -139,21 +147,24 @@ export function CreateSectorModal({
         setDescription("");
         setNameAm("");
         setDescriptionAm("");
+        setErrors({});
         onClose();
     };
 
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) {
-            toast.error("Sector name is required");
+        const nextErrors = validateSectorFields({ name, nameAm });
+        setErrors(nextErrors);
+        if (hasErrors(nextErrors)) {
+            focusFirstInvalid();
             return;
         }
 
         try {
             // console.log(selectedParentNode, name, description, "creating node payload");
             const response = await createNode({
-                name,
+                name: name.trim(),
                 description,
                 name_am: nameAm.trim() || null,
                 description_am: descriptionAm.trim() || null,
@@ -173,7 +184,18 @@ export function CreateSectorModal({
                 toast.error((response as { data: { message: string } }).data?.message || "Failed to create sector");
             }
         } catch (error: unknown) {
-            toast.error((error as Error).message || "Failed to create sector");
+            // Validation / "already exists" errors from the server go under their fields
+            const fieldErrors = serverFieldErrors(error, { name: "name", name_am: "nameAm" });
+            if (fieldErrors) {
+              setErrors(fieldErrors);
+              focusFirstInvalid();
+              return;
+            }
+            toast.error(
+                (error as { data?: { message?: string } })?.data?.message ||
+                (error as Error)?.message ||
+                "Failed to create sector"
+            );
         }
     };
     const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -209,7 +231,7 @@ export function CreateSectorModal({
                     Debug Data
                 </button> */}
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} noValidate className="space-y-4">
                     <div className={`flex gap-10 ${parent_sector_node_id ? '' : ''}`}>
                         {!parent_sector_node_id && (
                             <div className={`flex flex-col transition-all duration-500 ${isParentSelected ? 'w-1/2' : 'w-full'}`}>
@@ -347,18 +369,19 @@ export function CreateSectorModal({
                             >
                                 {/* Node Name */}
                                 <div className="w-full">
-                                    <Label className="block text-sm text-primary font-medium mb-2">
-                                        Sector Name <span className="text-red-500">*</span>
-                                    </Label>
+                                    <Field label="Sector Name" required error={errors.name} labelClassName={nameLabelClass}>
                                     <Input
                                         id="sector-name"
                                         placeholder="Enter sector name"
                                         value={name}
                                         className="w-full h-10 border border-golden-dark "
-                                        onChange={(e) => setName(e.target.value)}
-                                        required
+                                        onChange={(e) => {
+                                            setName(e.target.value);
+                                            clearError("name");
+                                        }}
                                     />
-                                    <Label className="block text-sm text-primary font-medium mt-3 mb-2">
+                                </Field>
+                                    <Label htmlFor="sector-description" className="block text-sm text-primary font-medium mt-3 mb-2">
                                         Sector Description
                                     </Label>
                                     <TextArea
@@ -378,8 +401,14 @@ export function CreateSectorModal({
                                         placeholder="የዘርፉ ስም"
                                         value={nameAm}
                                         className="w-full h-10 border border-golden-dark "
-                                        onChange={(e) => setNameAm(e.target.value)}
+                                        aria-invalid={!!errors.nameAm || undefined}
+                                        aria-describedby={errors.nameAm ? "sector-name-am-message" : undefined}
+                                        onChange={(e) => {
+                                            setNameAm(e.target.value);
+                                            clearError("nameAm");
+                                        }}
                                     />
+                                    <FieldMessage id="sector-name-am-message" message={errors.nameAm} className="mt-1.5" />
                                     <Label htmlFor="sector-description-am" className="block text-sm text-primary font-medium mt-3 mb-2">
                                         መግለጫ (አማርኛ) <span className="text-gray-500 font-normal">— optional</span>
                                     </Label>
@@ -401,17 +430,18 @@ export function CreateSectorModal({
                             <div className="flex gap-4 flex-col w-full">
                                 {/* Node Name */}
                                 <div className="flex-1 w-full ">
-                                    <Label className="block text-sm text-primary font-medium mb-2">
-                                        Sector Name <span className="text-red-500">*</span>
-                                    </Label>
+                                    <Field label="Sector Name" required error={errors.name} labelClassName={nameLabelClass}>
                                     <Input
-                                        id="sector-name"
+                                        id="child-sector-name"
                                         placeholder="Enter sector name"
                                         value={name}
                                         className="w-full h-10 border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
-                                        onChange={(e) => setName(e.target.value)}
-                                        required
+                                        onChange={(e) => {
+                                            setName(e.target.value);
+                                            clearError("name");
+                                        }}
                                     />
+                                </Field>
                                 </div>
                                 <div className="flex-1 w-full ">
                                     <Label htmlFor="child-sector-name-am" className="block text-sm text-primary font-medium mb-2">
@@ -423,8 +453,14 @@ export function CreateSectorModal({
                                         placeholder="የዘርፉ ስም"
                                         value={nameAm}
                                         className="w-full h-10 border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
-                                        onChange={(e) => setNameAm(e.target.value)}
+                                        aria-invalid={!!errors.nameAm || undefined}
+                                        aria-describedby={errors.nameAm ? "child-sector-name-am-message" : undefined}
+                                        onChange={(e) => {
+                                            setNameAm(e.target.value);
+                                            clearError("nameAm");
+                                        }}
                                     />
+                                    <FieldMessage id="child-sector-name-am-message" message={errors.nameAm} className="mt-1.5" />
                                 </div>
 
 
@@ -451,7 +487,7 @@ export function CreateSectorModal({
 
                         <Button
                             type="submit"
-                            disabled={isCreatingNode || !name.trim()}
+                            disabled={isCreatingNode}
                             className="bg-primary hover:bg-primary/90 text-white"
                         >
                             {isCreatingNode ? "Creating..." : "Create "}

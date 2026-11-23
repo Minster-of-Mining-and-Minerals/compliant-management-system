@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { XIcon } from "lucide-react";
@@ -12,6 +11,11 @@ import {
 import { CreateComplaintCategoryPayload } from "@/redux/types/complaintCategory";
 import { TextArea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Field, focusFirstInvalid } from "@/components/ui/field";
+import { hasErrors, validateCategoryFields, type FormErrors, serverFieldErrors } from "@/utils/validation";
+
+type CategoryField = "name" | "description" | "nameAm" | "descriptionAm";
+const labelClass = "text-sm font-medium text-golden-dark";
 
 interface CreateComplaintCategoryModalProps {
     isOpen: boolean;
@@ -27,14 +31,20 @@ export const CreateComplaintCategoryModal: React.FC<
     const [nameAm, setNameAm] = useState("");
     const [descriptionAm, setDescriptionAm] = useState("");
     const [type, setType] = useState<"internal" | "external">("internal");
+    const [errors, setErrors] = useState<FormErrors<CategoryField>>({});
+
+    const clearError = (field: CategoryField) =>
+        setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
 
 
     const [createCategory, { isLoading }] =
         useCreateComplaintCategoryMutation();
 
     const handleSubmit = async () => {
-        if (!name.trim()) {
-            toast.error("Category name is required");
+        const nextErrors = validateCategoryFields({ name, description, nameAm, descriptionAm });
+        setErrors(nextErrors);
+        if (hasErrors(nextErrors)) {
+            focusFirstInvalid();
             return;
         }
 
@@ -51,6 +61,13 @@ export const CreateComplaintCategoryModal: React.FC<
             toast.success("Complaint category created successfully");
             handleClose();
         } catch (error: any) {
+            // Validation / "already exists" errors from the server go under their fields
+            const fieldErrors = serverFieldErrors(error, { name: "name", description: "description", name_am: "nameAm", description_am: "descriptionAm" });
+            if (fieldErrors) {
+              setErrors(fieldErrors);
+              focusFirstInvalid();
+              return;
+            }
             toast.error(
                 error?.data?.message || "Failed to create complaint category"
             );
@@ -62,6 +79,7 @@ export const CreateComplaintCategoryModal: React.FC<
         setDescription("");
         setNameAm("");
         setDescriptionAm("");
+        setErrors({});
         onClose();
     };
 
@@ -92,84 +110,86 @@ export const CreateComplaintCategoryModal: React.FC<
 
                 {/* Content */}
                 <div className="flex flex-col space-y-4">
-                    <div className="w-full flex items-center justify-between gap-4">
-                        <div className="w-full space-y-2">
-                            <Label className="block text-sm text-golden-dark font-medium">
-                                Category Type <span className="text-red-500">*</span>
-                            </Label>
-
+                    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="w-full">
                             <Select
                                 value={type}
                                 onValueChange={(val) => setType(val as "internal" | "external")}
                             >
-                                <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
-                                    <SelectValue placeholder="Select Category Type" />
-                                </SelectTrigger>
+                                <Field label="Category Type" required labelClassName={labelClass}>
+                                    <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
+                                        <SelectValue placeholder="Select Category Type" />
+                                    </SelectTrigger>
+                                </Field>
 
                                 <SelectContent className="text-primary bg-white">
                                     <SelectItem value="internal">Internal</SelectItem>
                                     <SelectItem value="external">External</SelectItem>
                                 </SelectContent>
                             </Select>
-
                         </div>
-                        <div className="w-full space-y-2">
-                            <Label className="text-sm font-medium text-golden-dark">
-                                Category Name (English) <span className="text-red-500">*</span>
-                            </Label>
+                        <Field label="Category Name (English)" required error={errors.name} labelClassName={labelClass}>
                             <Input
                                 value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    clearError("name");
+                                }}
                                 placeholder="e.g. Service Delay"
-                                className="border border-golden-dark px-4 rounded-md focus:ring focus:ring-golden-dark"
+                                className="h-12 border border-golden-dark px-4 rounded-md focus:ring focus:ring-golden-dark"
                             />
-                        </div>
+                        </Field>
                     </div>
 
-
-                    <div className="space-y-2">
-                        <Label htmlFor="category-name-am" className="text-sm font-medium text-golden-dark">
-                            ስም (አማርኛ) <span className="font-normal text-gray-500">— optional</span>
-                        </Label>
+                    <Field
+                        id="category-name-am"
+                        label={<>ስም (አማርኛ) <span className="font-normal text-gray-500">— optional</span></>}
+                        error={errors.nameAm}
+                        labelClassName={labelClass}
+                    >
                         <Input
-                            id="category-name-am"
                             lang="am"
                             value={nameAm}
-                            onChange={(e) => setNameAm(e.target.value)}
+                            onChange={(e) => {
+                                setNameAm(e.target.value);
+                                clearError("nameAm");
+                            }}
                             placeholder="ለምሳሌ፦ የአገልግሎት መዘግየት"
                             className="border border-golden-dark px-4 rounded-md focus:ring focus:ring-golden-dark"
                         />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-2">
-                        <Label className="text-sm font-medium text-golden-dark">
-                            Description (English)
-                        </Label>
+                    <Field label="Description (English)" error={errors.description} labelClassName={labelClass}>
                         <TextArea
                             rows={3}
                             value={description}
-                            onChange={(val) => setDescription(val)}
+                            onChange={(val) => {
+                                setDescription(val);
+                                clearError("description");
+                            }}
                             placeholder="Optional description"
                             className="border border-golden-dark px-4 rounded-md focus:ring focus:ring-golden-dark"
                         />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-2">
-                        <Label htmlFor="category-description-am" className="text-sm font-medium text-golden-dark">
-                            መግለጫ (አማርኛ) <span className="font-normal text-gray-500">— optional</span>
-                        </Label>
+                    <Field
+                        id="category-description-am"
+                        label={<>መግለጫ (አማርኛ) <span className="font-normal text-gray-500">— optional</span></>}
+                        error={errors.descriptionAm}
+                        labelClassName={labelClass}
+                    >
                         <TextArea
-                            id="category-description-am"
+                            lang="am"
                             rows={3}
                             value={descriptionAm}
-                            onChange={(val) => setDescriptionAm(val)}
+                            onChange={(val) => {
+                                setDescriptionAm(val);
+                                clearError("descriptionAm");
+                            }}
                             placeholder="Optional"
                             className="border border-golden-dark px-4 rounded-md focus:ring focus:ring-golden-dark"
                         />
-                    </div>
-
-
-
+                    </Field>
                 </div>
 
                 {/* Footer */}

@@ -56,9 +56,9 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
       !error && !success
         ? "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[2px]"
         : "",
-      // Focus for error state
+      // Error state (error prop or aria-invalid) uses the destructive theme token
       error
-        ? "focus-visible:ring-red-200 focus-visible:border-red-500 dark:focus-visible:border-red-600"
+        ? "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20 focus-visible:ring-[2px] dark:focus-visible:ring-destructive/40"
         : "",
       // Focus for success state
       success
@@ -72,11 +72,6 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
     // Add conditional styles
     if (disabled) {
       inputClasses = cn(inputClasses, "opacity-40 cursor-not-allowed");
-    } else if (error) {
-      inputClasses = cn(
-        inputClasses,
-        "border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200 dark:border-red-600 dark:focus:ring-red-600"
-      );
     } else if (success) {
       inputClasses = cn(
         inputClasses,
@@ -88,6 +83,7 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
       <div className="relative">
         <input
           {...rest}
+          aria-invalid={error || rest["aria-invalid"] || undefined}
           ref={ref}
           type={type}
           id={id}
@@ -109,7 +105,7 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
             className={cn(
               "mt-1.5 text-xs",
               error
-                ? "text-red-500"
+                ? "text-destructive"
                 : success
                 ? "text-green-500"
                 : "text-gray-500"

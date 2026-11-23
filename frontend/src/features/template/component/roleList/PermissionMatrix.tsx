@@ -15,8 +15,11 @@ import {
   Building,
 } from "lucide-react";
 import { Permission, ResourceGroup } from "../../types/role";
+import { FieldMessage, RequiredMark } from "@/components/ui/field";
 
 interface PermissionMatrixProps {
+  /** Validation error shown under the header (e.g. no permission selected) */
+  error?: string;
   loadingPermissions: boolean;
   resourceGroups: ResourceGroup[];
   expandedResource: string | null;
@@ -44,6 +47,7 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
   getSelectionStatusClass,
   getSelectedPermissionsCount,
   getTotalPermissionsCount,
+  error,
 }) => {
   const resourceIcons: { [key: string]: JSX.Element } = {
     dashboard: <Home className="h-4 w-4" />,
@@ -105,11 +109,13 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
+    <div
+      className={`bg-white border rounded-lg shadow-sm ${error ? "border-destructive" : "border-gray-200"}`}
+    >
       <div className="p-6 border-b">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold text-primary">
-            Permission Matrix
+            Permission Matrix <RequiredMark />
           </h3>
 
           <div className="flex gap-4">
@@ -143,6 +149,7 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
             </div>
           </div>
         </div>
+        <FieldMessage message={error} className="mt-3" />
       </div>
       <div className="p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">

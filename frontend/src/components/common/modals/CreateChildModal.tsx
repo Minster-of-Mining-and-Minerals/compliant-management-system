@@ -8,6 +8,10 @@ import { Label } from "@/components/ui/label";
 import { TextArea } from "@/components/ui/textarea";
 import { useCreateSectorNodeMutation } from "@/redux/api/sectorNodeApi";
 import { XIcon } from "lucide-react";
+import { Field, focusFirstInvalid } from "@/components/ui/field";
+import { hasErrors, validateSectorFields, type FormErrors, serverFieldErrors } from "@/utils/validation";
+
+const labelClass = "block text-sm text-golden-dark font-medium";
 
 interface CreateChildModalProps {
   parent_id: string;
@@ -32,6 +36,7 @@ export function CreateChildModal({
 }: CreateChildModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [errors, setErrors] = useState<FormErrors<"name">>({});
 
   const [createNode, { isLoading: isCreatingNode }] =
     useCreateSectorNodeMutation();
@@ -44,8 +49,10 @@ export function CreateChildModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!name.trim()) {
-      toast.error("Structure name is required");
+    const nextErrors = { name: validateSectorFields({ name }).name };
+    setErrors(nextErrors);
+    if (hasErrors(nextErrors)) {
+      focusFirstInvalid();
       return;
     }
 
@@ -63,6 +70,13 @@ export function CreateChildModal({
         onClose();
       }
     } catch (error: unknown) {
+      // Validation / "already exists" errors from the server go under their fields
+      const fieldErrors = serverFieldErrors(error, { name: "name" });
+      if (fieldErrors) {
+        setErrors(fieldErrors);
+        focusFirstInvalid();
+        return;
+      }
       const errorMessage =
         (error as { data?: { message?: string } })?.data?.message ||
         (error as Error)?.message ||
@@ -76,6 +90,7 @@ export function CreateChildModal({
   const handleClose = () => {
     setName("");
     setDescription("");
+    setErrors({});
     onClose();
   };
 
@@ -101,26 +116,22 @@ export function CreateChildModal({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="flex flex-col gap-4">
             {/* Structure Name Field */}
-            <div>
-              <Label
-                htmlFor="sector-name"
-                className="block text-sm text-golden-dark font-medium mb-2"
-              >
-                Sector Name <span className="text-red-500">*</span>
-              </Label>
+            <Field label="Sector Name" required error={errors.name} labelClassName={labelClass}>
               <Input
                 id="sector-name"
                 placeholder="Enter sector name"
                 value={name}
                 className="w-full h-10 border border-golden-dark"
-                onChange={(e) => setName(e.target.value)}
-                required
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setErrors({});
+                }}
                 disabled={isCreatingNode}
               />
-            </div>
+            </Field>
 
             {/* Description Field */}
             <div>
@@ -155,7 +166,7 @@ export function CreateChildModal({
 
             <Button
               type="submit"
-              disabled={isCreatingNode || !name.trim()}
+              disabled={isCreatingNode}
               className="bg-primary px-7 flex items-center justify-center hover:bg-primary/90 text-white"
             >
               {isCreatingNode ? "Creating..." : "Create"}

@@ -1,4 +1,5 @@
 const Joi = require("joi"); // Wait, I should check the existing import in userValidator.js or profileValidator.js
+const { toFieldErrors } = require("../fieldErrors");
 
 const updateProfileSchema = Joi.object({
   password: Joi.string().min(6).optional().messages({
@@ -13,11 +14,12 @@ const updateProfileSchema = Joi.object({
 });
 
 exports.validateUpdateProfile = (req, res, next) => {
-  const { error } = updateProfileSchema.validate(req.body, { abortEarly: true });
+  const { error } = updateProfileSchema.validate(req.body, { abortEarly: false });
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
   next();

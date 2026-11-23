@@ -307,7 +307,10 @@
     },
     "validation": {
       "feedbackRequired": "Please write your feedback.",
-      "ratingRequired": "Please select a rating."
+      "ratingRequired": "Please select a rating.",
+      "feedbackMin": "Feedback must be at least {min} characters.",
+      "feedbackMax": "Feedback must be at most {max} characters.",
+      "fullNameMin": "Name must be at least {min} characters."
     }
   },
   "LocaleSwitcher": {
@@ -332,5 +335,8 @@
     "hint": "Please confirm you are not a robot before submitting.",
     "required": "Please complete the \"I'm not a robot\" check.",
     "failed": "Verification failed. Please complete the \"I'm not a robot\" check again."
+  },
+  "Form": {
+    "required": "required"
   }
 }

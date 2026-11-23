@@ -4,6 +4,7 @@ import "altcha/types/react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { resolveApiBaseUrl } from "@/utils/apiUrl";
+import { FieldMessage } from "@/components/ui/field";
 
 /**
  * Self-hosted "I am not a robot" check (ALTCHA) for public forms.
@@ -20,6 +21,10 @@ interface CaptchaFieldProps {
   /** Called with the token when verified, or null when it is cleared or expires. */
   onChange: (token: string | null) => void;
   className?: string;
+  /** Validation message shown under the check (e.g. not completed, or rejected by the server) */
+  error?: string;
+  /** Override the error text style (e.g. lighter red on dark backgrounds) */
+  errorClassName?: string;
 }
 
 type AltchaElement = HTMLElement & {
@@ -30,7 +35,7 @@ type AltchaElement = HTMLElement & {
 type StateChangeDetail = { state: string; payload?: string };
 
 const CaptchaField = forwardRef<CaptchaFieldHandle, CaptchaFieldProps>(
-  ({ onChange, className }, ref) => {
+  ({ onChange, className, error, errorClassName }, ref) => {
     const locale = useLocale();
     const widgetRef = useRef<AltchaElement | null>(null);
     const onChangeRef = useRef(onChange);
@@ -84,6 +89,13 @@ const CaptchaField = forwardRef<CaptchaFieldHandle, CaptchaFieldProps>(
 
     return (
       <div className={className}>
+        {/* Focus target for focusFirstInvalid: the widget's own checkbox is inside a shadow root */}
+        <div
+          tabIndex={-1}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "captcha-message" : undefined}
+          className="w-fit rounded-md outline-none focus-visible:ring-2 focus-visible:ring-destructive/40"
+        >
         <altcha-widget
           ref={widgetRef}
           challenge={challengeUrl}
@@ -100,6 +112,8 @@ const CaptchaField = forwardRef<CaptchaFieldHandle, CaptchaFieldProps>(
             "--altcha-color-error": "hsl(var(--destructive))",
           } as React.CSSProperties}
         />
+        </div>
+        <FieldMessage id="captcha-message" message={error} className={errorClassName ?? "mt-1.5"} />
       </div>
     );
   },

@@ -24,6 +24,7 @@ const createSectorNode = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "A node with this name already exists under the same parent.",
+        fields: { name: "A sector with this name already exists under the same parent." },
       });
     }
 

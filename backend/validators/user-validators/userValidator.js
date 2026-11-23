@@ -1,4 +1,5 @@
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 const ETHIOPIAN_PHONE_REGEX = /^(\+251|0)(9|7)\d{8}$/;
 // =================== Create User Schema ===================
 const createUserSchema = Joi.object({
@@ -77,11 +78,12 @@ const updateUserSchema = Joi.object({
 
 // =================== Validators ===================
 exports.validateCreateUser = (req, res, next) => {
-  const { error } = createUserSchema.validate(req.body, { abortEarly: true });
+  const { error } = createUserSchema.validate(req.body, { abortEarly: false });
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
   next();
@@ -89,11 +91,12 @@ exports.validateCreateUser = (req, res, next) => {
 
 exports.validateUpdateUser = (req, res, next) => {
   // console.log("validate update user reached");
-  const { error } = updateUserSchema.validate(req.body, { abortEarly: true });
+  const { error } = updateUserSchema.validate(req.body, { abortEarly: false });
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
   next();

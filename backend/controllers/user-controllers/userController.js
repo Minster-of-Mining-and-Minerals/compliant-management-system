@@ -90,7 +90,11 @@ const createUser = async (req, res) => {
       await t.rollback();
       return res
         .status(400)
-        .json({ success: false, message: "User already exists." });
+        .json({
+          success: false,
+          message: "A user with this email already exists.",
+          fields: { email: "A user with this email already exists." },
+        });
     }
 
     // ====== Validate user type ======
@@ -249,6 +253,7 @@ const updateUser = async (req, res) => {
         return res.status(400).json({
           success: false,
           message: "Email is already in use by another user.",
+          fields: { email: "Email is already in use by another user." },
         });
       }
     }

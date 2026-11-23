@@ -32,8 +32,16 @@ export const login = async (email: string, password: string) => {
       // The error type might be different from what you expect
       // Let's check all possible auth errors
       switch (error.type) {
-        case "CredentialsSignin":
+        case "CredentialsSignin": {
+          const code = (error as AuthError & { code?: string }).code;
+          if (code === "rate_limited") {
+            return { error: "Too many failed sign-in attempts. Please wait 15 minutes and try again." };
+          }
+          if (code === "inactive") {
+            return { error: "This account is inactive. Please contact the system administrator." };
+          }
           return { error: "Invalid email or password." };
+        }
         case "CallbackRouteError":
           // This often means the credentials provider rejected the login
           return { error: "Invalid email or password." };

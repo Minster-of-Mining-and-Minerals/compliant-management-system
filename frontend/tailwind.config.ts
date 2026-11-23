@@ -11,6 +11,11 @@ const config = {
   ],
   theme: {
     extend: {
+      // Tailwind 3 has no built-in `aria-invalid:` variant; the form components
+      // (Input, Select, TextArea, Field) rely on it for the error border.
+      aria: {
+        invalid: 'invalid="true"',
+      },
       fontFamily: {
         // Latin text uses Noto Sans; Amharic (Ethiopic) glyphs fall through to Noto Sans Ethiopic
         sans: ["var(--font-noto-sans)", "var(--font-noto-ethiopic)", "ui-sans-serif", "system-ui", "sans-serif"],

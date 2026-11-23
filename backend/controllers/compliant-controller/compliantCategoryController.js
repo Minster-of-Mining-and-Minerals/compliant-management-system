@@ -23,6 +23,7 @@ const createComplaintCategory = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "A category with this name already exists.",
+        fields: { name: "A category with this name already exists." },
       });
     }
 
@@ -213,6 +214,7 @@ const updateComplaintCategory = async (req, res) => {
         return res.status(400).json({
           success: false,
           message: "A category with this name already exists.",
+          fields: { name: "A category with this name already exists." },
         });
       }
     }

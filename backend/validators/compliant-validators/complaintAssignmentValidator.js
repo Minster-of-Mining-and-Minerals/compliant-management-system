@@ -1,4 +1,5 @@
 const Joi = require("joi");
+const { toFieldErrors } = require("../fieldErrors");
 const { validate: isUuid } = require("uuid");
 
 // =================== Assign Complaint Schema ===================
@@ -78,13 +79,14 @@ const userIdParamsSchema = Joi.object({
 // =================== Validators ===================
 exports.validateAssignComplaint = (req, res, next) => {
   const { error } = assignComplaintSchema.validate(req.body, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -115,13 +117,14 @@ exports.validateRemoveAssignment = (req, res, next) => {
 
 exports.validateComplaintIdParam = (req, res, next) => {
   const { error } = complaintIdParamsSchema.validate(req.params, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 
@@ -130,13 +133,14 @@ exports.validateComplaintIdParam = (req, res, next) => {
 
 exports.validateUserIdParam = (req, res, next) => {
   const { error } = userIdParamsSchema.validate(req.params, {
-    abortEarly: true,
+    abortEarly: false,
   });
 
   if (error) {
     return res.status(400).json({
       success: false,
       message: error.details[0].message,
+      fields: toFieldErrors(error),
     });
   }
 

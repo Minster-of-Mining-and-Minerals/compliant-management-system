@@ -12,7 +12,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ArrowLeftIcon, ArrowRightIcon, Mail, ShieldCheck, Lock, KeyRound, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useRequestOTPMutation, useVerifyOTPMutation, useResetPasswordMutation } from "@/redux/api/authApi";
@@ -28,6 +28,7 @@ import {
 } from "@/components/layout/AuthShell";
 import { cn } from "@/lib/utils";
 import CaptchaField, { type CaptchaFieldHandle } from "@/components/common/CaptchaField";
+import { focusFirstInvalid } from "@/components/ui/field";
 
 const emailSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -103,6 +104,12 @@ export default function ForgotPasswordPage() {
   const [resetPasswordMutation, { isLoading: resetting }] = useResetPasswordMutation();
   const captchaRef = useRef<CaptchaFieldHandle>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaError, setCaptchaError] = useState<string | undefined>();
+
+  const handleCaptchaChange = (token: string | null) => {
+    setCaptchaToken(token);
+    if (token) setCaptchaError(undefined);
+  };
 
   const emailForm = useForm<EmailValues>({
     resolver: zodResolver(emailSchema),
@@ -121,7 +128,8 @@ export default function ForgotPasswordPage() {
 
   const onEmailSubmit = async (values: EmailValues) => {
     if (!captchaToken) {
-      toast.error("Please complete the \"I'm not a robot\" check.");
+      setCaptchaError("Please complete the \"I'm not a robot\" check.");
+      focusFirstInvalid();
       return;
     }
     try {
@@ -130,11 +138,14 @@ export default function ForgotPasswordPage() {
       setStep(2);
       toast.success("OTP sent to your email");
     } catch (error: any) {
-      toast.error(
-        error?.data?.code === "CAPTCHA_FAILED"
-          ? "Verification failed. Please complete the \"I'm not a robot\" check again."
-          : error?.data?.message || "Failed to send OTP",
-      );
+      if (error?.data?.code === "CAPTCHA_FAILED") {
+        setCaptchaError("Verification failed. Please complete the \"I'm not a robot\" check again.");
+        focusFirstInvalid();
+      } else if (error?.data?.fields?.email) {
+        emailForm.setError("email", { message: error.data.fields.email }, { shouldFocus: true });
+      } else {
+        toast.error(error?.data?.message || "Failed to send OTP");
+      }
     } finally {
       // Each token can be used once, so ask for a fresh check after every attempt
       captchaRef.current?.reset();
@@ -148,7 +159,8 @@ export default function ForgotPasswordPage() {
       setStep(3);
       toast.success("OTP verified");
     } catch (error: any) {
-      toast.error(error?.data?.message || "Invalid or expired OTP");
+      // A wrong or expired code belongs under the code field
+      otpForm.setError("otp", { message: error?.data?.message || "Invalid or expired code" }, { shouldFocus: true });
     }
   };
 
@@ -162,7 +174,14 @@ export default function ForgotPasswordPage() {
       toast.success("Password reset successfully! Please login.");
       router.push("/login");
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to reset password");
+      // "Password must be ..." is about the new password field; anything else
+      // (e.g. the code expired meanwhile) is not a field problem
+      const message: string = error?.data?.message || "";
+      if (message.startsWith("Password must")) {
+        resetForm.setError("newPassword", { message }, { shouldFocus: true });
+      } else {
+        toast.error(error?.data?.message || "Failed to reset password");
+      }
     }
   };
 
@@ -204,7 +223,7 @@ export default function ForgotPasswordPage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem className="space-y-0">
-                    <FormLabel className={authLabelClass}>Email address</FormLabel>
+                    <FormLabel required className={authLabelClass}>Email address</FormLabel>
                     <div className="relative">
                       <AuthInputIcon><Mail /></AuthInputIcon>
                       <FormControl>
@@ -215,8 +234,8 @@ export default function ForgotPasswordPage() {
                   </FormItem>
                 )}
               />
-              <CaptchaField ref={captchaRef} onChange={setCaptchaToken} />
-              <AuthSubmitButton loading={requesting} loadingText="Sending code..." disabled={!captchaToken}>
+              <CaptchaField ref={captchaRef} onChange={handleCaptchaChange} error={captchaError} errorClassName={authErrorTextClass} />
+              <AuthSubmitButton loading={requesting} loadingText="Sending code...">
                 Send code
                 <ArrowRightIcon />
               </AuthSubmitButton>
@@ -246,7 +265,7 @@ export default function ForgotPasswordPage() {
                 name="otp"
                 render={({ field }) => (
                   <FormItem className="space-y-0">
-                    <FormLabel className={authLabelClass}>6-digit code</FormLabel>
+                    <FormLabel required className={authLabelClass}>6-digit code</FormLabel>
                     <FormControl>
                       <input
                         inputMode="numeric"
@@ -296,7 +315,7 @@ export default function ForgotPasswordPage() {
                 name="newPassword"
                 render={({ field }) => (
                   <FormItem className="space-y-0">
-                    <FormLabel className={authLabelClass}>New password</FormLabel>
+                    <FormLabel required className={authLabelClass}>New password</FormLabel>
                     <div className="relative">
                       <AuthInputIcon><Lock /></AuthInputIcon>
                       <FormControl>
@@ -319,7 +338,7 @@ export default function ForgotPasswordPage() {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem className="space-y-0">
-                    <FormLabel className={authLabelClass}>Confirm password</FormLabel>
+                    <FormLabel required className={authLabelClass}>Confirm password</FormLabel>
                     <div className="relative">
                       <AuthInputIcon><Lock /></AuthInputIcon>
                       <FormControl>

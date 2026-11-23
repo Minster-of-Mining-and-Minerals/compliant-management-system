@@ -16,6 +16,7 @@ const createRole = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Role name already exists",
+        fields: { name: "Role name already exists" },
       });
     }
 
@@ -230,6 +231,7 @@ const updateRole = async (req, res) => {
         return res.status(400).json({
           success: false,
           message: "Role name already exists",
+          fields: { name: "Role name already exists" },
         });
       }
     }
