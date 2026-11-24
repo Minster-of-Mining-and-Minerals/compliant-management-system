@@ -86,6 +86,21 @@ export interface PublicSurveyData {
 /** Answers keyed by question key (department ratings: { itemKey: 1–5 | "not_used" }) */
 export type SurveyAnswers = Record<string, string | number | Record<string, number | "not_used">>;
 
+export interface MySurveyRound {
+  round_id: string;
+  name: string;
+  closes_at: string | null;
+  survey: SurveyMeta;
+  has_responded: boolean;
+}
+
+export interface StaffSurveyData {
+  survey: SurveyMeta;
+  round: { round_id: string; name: string; closes_at: string | null };
+  definition: SurveyDefinition;
+  has_responded: boolean;
+}
+
 export interface SubmitPublicSurveyPayload {
   code: string;
   round_id: string;

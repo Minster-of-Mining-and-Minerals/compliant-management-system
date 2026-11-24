@@ -9,6 +9,7 @@ import { ChevronRight, X } from "lucide-react";
 import { NAVIGATION, NavItem } from "@/navigation.config";
 import { canAccessItem } from "@/lib/can-access";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useGetMySurveysQuery } from "@/redux/api/surveyApi";
 
 import {
   Sidebar,
@@ -66,6 +67,10 @@ export function AppSidebar() {
   const rawPathname = usePathname();
   const pathname = stripLocale(rawPathname);
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
+
+  // Open surveys this staff member has not answered yet (badge on "Surveys")
+  const { data: mySurveys = [] } = useGetMySurveysQuery();
+  const unansweredSurveys = mySurveys.filter((s) => !s.has_responded).length;
 
   // Phone: close the drawer after navigating, otherwise it stays over the new page
   useEffect(() => {
@@ -192,6 +197,12 @@ export function AppSidebar() {
                         <Link href={item.url}>
                           <item.icon className="size-[18px]" />
                           <span>{item.title}</span>
+                          {item.url === "/surveys" && unansweredSurveys > 0 && (
+                            <span className="ml-auto rounded-full bg-golden-bright px-2 text-xs font-bold text-primary group-data-[collapsible=icon]:hidden">
+                              {unansweredSurveys}
+                              <span className="sr-only"> open {unansweredSurveys === 1 ? "survey" : "surveys"} to answer</span>
+                            </span>
+                          )}
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>

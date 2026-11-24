@@ -10,6 +10,7 @@ import {
   Tags,
   AlertTriangle,
   MessageSquare,
+  ClipboardList,
 } from "lucide-react";
 
 export type NavItem = {
@@ -52,6 +53,13 @@ export const NAVIGATION: NavItem[] = [
     icon: MessageSquare,
     section: "Complaints",
     anyPermissions: ["FEEDBACK:READ"],
+  },
+  {
+    // Every staff member can answer surveys, so no permission is needed
+    title: "Surveys",
+    url: "/surveys",
+    icon: ClipboardList,
+    section: "Surveys",
   },
   {
     title: "Base Data",

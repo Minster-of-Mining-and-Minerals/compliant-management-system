@@ -47,6 +47,17 @@ export const breadcrumbConfig: Record<string, BreadcrumbItem[]> = {
     ],
 
     // ================================================
+    // Satisfaction Survey Routes
+    // ================================================
+    "/surveys": [
+        { title: "Surveys", path: "/surveys" },
+    ],
+    "/surveys/[roundId]": [
+        { title: "Surveys", path: "/surveys" },
+        { title: "Questionnaire", path: "/surveys/[roundId]" },
+    ],
+
+    // ================================================
     // Notifications Routes
     // ================================================
     "/notifications": [
