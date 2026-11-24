@@ -94,7 +94,7 @@ router.get("/my-departments", authenticateToken, getMySectorDepartments);
  *       200:
  *         description: List of users under the sector node
  */
-router.get("/children-users/:id", getSectorNodeChildrenUsers);
+router.get("/children-users/:id", authenticateToken, getSectorNodeChildrenUsers);
 
 /**
  * @swagger
@@ -113,7 +113,7 @@ router.get("/children-users/:id", getSectorNodeChildrenUsers);
  *       200:
  *         description: List of users directly under the sector node
  */
-router.get("/users/:id", getSectorNodeUsers);
+router.get("/users/:id", authenticateToken, getSectorNodeUsers);
 
 /**
  * @swagger

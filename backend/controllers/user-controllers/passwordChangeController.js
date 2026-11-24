@@ -9,7 +9,7 @@ exports.changePassword = async (req, res) => {
       req.body;
 
     
-    const user = await User.findOne({
+    const user = await User.scope("withSecrets").findOne({
       where: { user_id: userId, is_active: true },
       transaction: t,
     });

@@ -2,6 +2,9 @@
 "use strict";
 const { Model } = require("sequelize");
 
+// Never sent in API responses (password hash and password-reset code)
+const SECRET_FIELDS = ["password", "otp", "otp_expiry"];
+
 module.exports = (sequelize, DataTypes) => {
   class User extends Model {
     static associate(models) {
@@ -129,8 +132,27 @@ module.exports = (sequelize, DataTypes) => {
       tableName: "users",
       timestamps: false,
       underscored: true,
+      // Secrets are never loaded unless a query asks for them explicitly with
+      // User.scope("withSecrets") — this also applies when users are included
+      // in other queries (assignee, resolver, sector users, ...).
+      defaultScope: {
+        attributes: { exclude: SECRET_FIELDS },
+      },
+      scopes: {
+        // Only for login, password change and password-reset code checks
+        withSecrets: {},
+      },
     },
   );
 
+  // Second safety net: a user converted to JSON (e.g. returned right after a
+  // password update) never carries the hash or the reset code.
+  User.prototype.toJSON = function toJSON() {
+    const values = { ...this.get() };
+    for (const field of SECRET_FIELDS) delete values[field];
+    return values;
+  };
+
+  User.SECRET_FIELDS = SECRET_FIELDS;
   return User;
 };
