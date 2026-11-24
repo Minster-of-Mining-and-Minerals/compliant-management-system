@@ -15,7 +15,7 @@
     "seed:undo": "sequelize-cli db:seed:undo:all",
     "seed:undo:only": "sequelize-cli db:seed:undo --seed [name]",
     "seed:demo": "sequelize-cli db:seed:all --seeders-path seeders/demo",
-    "test": "node --test tests/dateTime.test.js",
+    "test": "node --test",
     "db:fresh": "sequelize-cli db:drop && sequelize-cli db:create && sequelize-cli db:migrate && sequelize-cli db:seed:all",
     "db:seed:all": "sequelize-cli db:seed:all",
     "db:seed:undo:all": "sequelize-cli db:seed:undo:all"

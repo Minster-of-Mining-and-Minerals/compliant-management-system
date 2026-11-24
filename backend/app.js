@@ -57,6 +57,9 @@ const attachmentRoute = require("./routers/attachment-routes/attachmentRoute");
 // ================== Dashboard Routes ==========================
 const dashboardRoute = require("./routers/dashboard-routes/dashboardRoutes");
 
+// ================== Satisfaction Survey Routes ==========================
+const surveyRoute = require("./routers/survey-routes/surveyRoutes");
+
 const { getCaptchaChallenge } = require("./middlewares/captchaMiddleware");
 const { captchaChallengeLimiter } = require("./middlewares/rateLimiters");
 
@@ -224,6 +227,9 @@ app.use("/api/attachments", attachmentRoute);
 
 // ================== Api Dashboard Routes =====================
 app.use("/api/dashboard", dashboardRoute);
+
+// ================== Api Satisfaction Survey Routes =====================
+app.use("/api/surveys", surveyRoute);
 
 // ================== Root Endpoint ==================
 app.get("/", (req, res) => {
