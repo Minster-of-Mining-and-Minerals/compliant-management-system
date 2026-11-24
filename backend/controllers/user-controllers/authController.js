@@ -13,7 +13,8 @@ const login = async (req, res) => {
     const { email, password } = req.body;
     // console.log("login called: ", req.body);
 
-    const user = await User.findOne({
+    // Login compares the password hash, so it loads the secret fields explicitly
+    const user = await User.scope("withSecrets").findOne({
       where: { email },
       include: [
         // {
@@ -194,7 +195,7 @@ const changePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
     const userId = req.user.user_id;
 
-    const user = await User.findByPk(userId);
+    const user = await User.scope("withSecrets").findByPk(userId);
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }

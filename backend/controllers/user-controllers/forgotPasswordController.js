@@ -13,7 +13,7 @@ const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
 
 const findUserWithValidOtp = async (email, otp, extraWhere = {}) => {
   const key = normalizeEmail(email);
-  const user = await User.findOne({
+  const user = await User.scope("withSecrets").findOne({
     where: { email, otp_expiry: { [Op.gt]: new Date() }, ...extraWhere },
   });
   if (!user || !user.otp) return null;
