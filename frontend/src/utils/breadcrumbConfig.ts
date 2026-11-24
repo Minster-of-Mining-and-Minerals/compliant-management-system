@@ -56,6 +56,17 @@ export const breadcrumbConfig: Record<string, BreadcrumbItem[]> = {
         { title: "Surveys", path: "/surveys" },
         { title: "Questionnaire", path: "/surveys/[roundId]" },
     ],
+    "/survey-admin": [
+        { title: "Survey Management", path: "/survey-admin" },
+    ],
+    "/survey-admin/results/[roundId]": [
+        { title: "Survey Management", path: "/survey-admin" },
+        { title: "Results", path: "/survey-admin/results/[roundId]" },
+    ],
+    "/survey-admin/poster/[surveyId]/[qrCodeId]": [
+        { title: "Survey Management", path: "/survey-admin" },
+        { title: "QR Poster", path: "/survey-admin/poster/[surveyId]/[qrCodeId]" },
+    ],
 
     // ================================================
     // Notifications Routes

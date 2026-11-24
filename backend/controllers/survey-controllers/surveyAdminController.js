@@ -17,6 +17,7 @@ const {
   UserType,
 } = require("../../models");
 const { computeResults } = require("../../services/survey/resultsService");
+const { buildResultsWorkbook } = require("../../services/survey/exportWorkbook");
 const { allQuestions } = require("../../services/survey/surveyDefinition");
 
 const notFound = (res, message = "Not found.") => res.status(404).json({ success: false, message });
@@ -331,6 +332,15 @@ const getRoundResults = async (req, res) => {
         round: { round_id: round.round_id, name: round.name, status: round.status },
         compare_round: compareRound ? { round_id: compareRound.round_id, name: compareRound.name } : null,
         scale: round.version.definition.scale,
+        // Lets the dashboard offer "break down by" and the written-answer tabs
+        questions: {
+          choice: allQuestions(round.version.definition)
+            .filter((q) => q.type === "single_choice")
+            .map((q) => ({ key: q.key, label: q.label })),
+          text: allQuestions(round.version.definition)
+            .filter((q) => q.type === "text")
+            .map((q) => ({ key: q.key, label: q.label })),
+        },
         ...results,
       },
     });
@@ -400,7 +410,56 @@ const getTextAnswers = async (req, res) => {
   }
 };
 
+// GET /api/surveys/rounds/:roundId/export?department=<id>  → .xlsx
+const exportRoundResults = async (req, res) => {
+  try {
+    if (!isUuid(req.params.roundId)) return notFound(res, "Round not found.");
+    const round = await loadRoundWithSurvey(req.params.roundId);
+    if (!round) return notFound(res, "Round not found.");
+
+    const departmentId = isUuid(req.query.department || "") ? req.query.department : null;
+    const where = { round_id: round.round_id };
+    if (departmentId) where.sector_node_id = departmentId;
+    const responses = (
+      await SurveyResponse.findAll({
+        where,
+        attributes: ["response_id", "sector_node_id", "channel", "submitted_on"],
+        include: [{ model: SurveyAnswer, as: "answers", attributes: ["question_key", "item_key", "value_number", "value_choice", "value_text"] }],
+      })
+    ).map((r) => r.get({ plain: true }));
+
+    const ids = [...new Set(responses.map((r) => r.sector_node_id).filter(Boolean).concat(departmentId ? [departmentId] : []))];
+    const nodes = ids.length
+      ? await SectorNode.findAll({ where: { sector_node_id: ids }, attributes: ["sector_node_id", "name", "name_am"] })
+      : [];
+    const departmentNames = new Map(nodes.map((n) => [n.sector_node_id, { name: n.name, name_am: n.name_am }]));
+
+    const workbook = await buildResultsWorkbook({
+      survey: round.survey,
+      round,
+      definition: round.version.definition,
+      responses,
+      departmentNames,
+      departmentFilterName: departmentId ? departmentNames.get(departmentId)?.name || null : null,
+    });
+
+    const safe = (s) => String(s).replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-|-$/g, "");
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="${safe(round.survey.code)}-${safe(round.name)}.xlsx"`);
+    res.setHeader("Cache-Control", "no-store");
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("exportRoundResults error:", error);
+    if (!res.headersSent) {
+      return res.status(500).json({ success: false, message: "Could not create the export." });
+    }
+    res.end();
+  }
+};
+
 module.exports = {
+  exportRoundResults,
   listSurveys,
   createRound,
   updateRoundStatus,

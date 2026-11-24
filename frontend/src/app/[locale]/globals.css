@@ -120,3 +120,21 @@
   border: 1px solid #f5b5b5;
   font-weight: 500;
 }
+
+/* Printing / Save as PDF (survey results, QR posters): content only, no app chrome */
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-print-hide] {
+    display: none !important;
+  }
+  body,
+  [data-slot="sidebar-inset"] {
+    background: #ffffff !important;
+  }
+  /* Keep cards and chart rows whole across pages */
+  [data-print-keep] {
+    break-inside: avoid;
+  }
+}

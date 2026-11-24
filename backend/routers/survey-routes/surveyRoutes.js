@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 
-const { authenticateToken, checkPermission } = require("../../middlewares/authMiddleware");
+const { authenticateToken, checkPermission, checkAnyPermission } = require("../../middlewares/authMiddleware");
 const { requireCaptcha } = require("../../middlewares/captchaMiddleware");
 const { publicSubmissionLimiter, trackingLimiter } = require("../../middlewares/rateLimiters");
 const {
@@ -28,6 +28,7 @@ const {
   updateQrCode,
   getRoundResults,
   getTextAnswers,
+  exportRoundResults,
 } = require("../../controllers/survey-controllers/surveyAdminController");
 
 const manage = [authenticateToken, checkPermission("survey", "manage")];
@@ -51,7 +52,13 @@ router.get("/rounds/:roundId/form", authenticateToken, getStaffSurvey);
 router.post("/rounds/:roundId/responses", authenticateToken, validateStaffResponse, submitStaffResponse);
 
 /* ---------- Management ---------- */
-router.get("/", ...manage, listSurveys);
+// Results-only users also need the list of surveys and rounds to pick one
+router.get(
+  "/",
+  authenticateToken,
+  checkAnyPermission([["survey", "manage"], ["survey", "view_results"]]),
+  listSurveys,
+);
 router.post("/:surveyId/rounds", ...manage, validateCreateRound, createRound);
 router.patch("/rounds/:roundId/status", ...manage, validateRoundStatus, updateRoundStatus);
 router.get("/:surveyId/qr-codes", ...manage, listQrCodes);
@@ -61,5 +68,6 @@ router.patch("/qr-codes/:qrCodeId", ...manage, validateUpdateQrCode, updateQrCod
 /* ---------- Results ---------- */
 router.get("/rounds/:roundId/results", ...viewResults, getRoundResults);
 router.get("/rounds/:roundId/answers", ...viewResults, getTextAnswers);
+router.get("/rounds/:roundId/export", ...viewResults, exportRoundResults);
 
 module.exports = router;

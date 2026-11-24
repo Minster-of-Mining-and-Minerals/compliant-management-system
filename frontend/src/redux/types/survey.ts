@@ -108,3 +108,93 @@ export interface SubmitPublicSurveyPayload {
   qr?: string | null;
   altcha: string;
 }
+
+/* ---------------- Management & results ---------------- */
+
+export type RoundStatus = "draft" | "open" | "closed";
+
+export interface SurveyRoundSummary {
+  round_id: string;
+  name: string;
+  status: RoundStatus;
+  opens_at: string | null;
+  closes_at: string | null;
+  created_at: string;
+  responses: number;
+  /** Internal surveys only */
+  participants?: number;
+  eligible_staff?: number;
+}
+
+export interface SurveyListItem {
+  survey_id: string;
+  code: string;
+  audience: "internal" | "external";
+  title: string;
+  title_am: string | null;
+  is_active: boolean;
+  latest_version: number;
+  rounds: SurveyRoundSummary[];
+}
+
+export interface SurveyQrCode {
+  qr_code_id: string;
+  code: string;
+  is_active: boolean;
+  department: { sector_node_id: string; name: string; name_am: string | null } | null;
+}
+
+export interface StatementResult {
+  key: string;
+  short: Bilingual | null;
+  label: Bilingual;
+  n: number;
+  counts: number[];
+  percents: number[];
+  average: number | null;
+  index: number | null;
+  change?: number | null;
+}
+
+/** A group in a breakdown; hidden groups carry no numbers */
+export interface ResultGroup {
+  n: number | null;
+  index: number | null;
+  average: number | null;
+  hidden: boolean;
+  hiddenReason: "small_group" | "protects_another_group" | null;
+}
+
+export interface SurveyResults {
+  survey: { survey_id: string; code: string; audience: "internal" | "external"; title: string; title_am: string | null };
+  round: { round_id: string; name: string; status: RoundStatus };
+  compare_round: { round_id: string; name: string } | null;
+  scale: SurveyScale;
+  questions: {
+    choice: { key: string; label: Bilingual }[];
+    text: { key: string; label: Bilingual }[];
+  };
+  responseCount: number;
+  channels: Record<string, number>;
+  suppressed: boolean;
+  minGroupSize: number;
+  overall: { index: number | null; average: number | null; change?: number | null } | null;
+  statements: StatementResult[];
+  departmentRatings: {
+    questionKey: string;
+    label: Bilingual;
+    items: (ResultGroup & { key: string; label: Bilingual })[];
+  }[];
+  byDepartment: (ResultGroup & { sectorNodeId: string | null; name?: string | null; name_am?: string | null })[];
+  breakdown: {
+    questionKey: string;
+    label: Bilingual;
+    groups: (ResultGroup & { value: string | null; label: Bilingual })[];
+  } | null;
+}
+
+export interface SurveyTextAnswer {
+  text: string;
+  period: string;
+  department: { name: string; name_am: string | null } | null;
+}

@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   MessageSquare,
   ClipboardList,
+  BarChart3,
 } from "lucide-react";
 
 export type NavItem = {
@@ -60,6 +61,13 @@ export const NAVIGATION: NavItem[] = [
     url: "/surveys",
     icon: ClipboardList,
     section: "Surveys",
+  },
+  {
+    title: "Survey Management",
+    url: "/survey-admin",
+    icon: BarChart3,
+    section: "Surveys",
+    anyPermissions: ["SURVEY:MANAGE", "SURVEY:VIEW_RESULTS"],
   },
   {
     title: "Base Data",

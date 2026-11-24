@@ -47,6 +47,24 @@ export const routePermissions: RouteConfig[] = [
     },
   },
   {
+    path: "/survey-admin/results",
+    permissions: {
+      anyPermissions: ["SURVEY:VIEW_RESULTS"],
+    },
+  },
+  {
+    path: "/survey-admin/poster",
+    permissions: {
+      anyPermissions: ["SURVEY:MANAGE"],
+    },
+  },
+  {
+    path: "/survey-admin",
+    permissions: {
+      anyPermissions: ["SURVEY:MANAGE", "SURVEY:VIEW_RESULTS"],
+    },
+  },
+  {
     path: "/users/list",
     permissions: {
       allPermissions: ["USERS:READ"],
