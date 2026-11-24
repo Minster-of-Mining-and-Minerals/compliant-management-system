@@ -10,6 +10,7 @@ import {
   Menu,
   MessageSquare,
   Search,
+  Star,
   X,
 } from "lucide-react";
 import LocaleSwitcher from "@/components/common/LanguageSwitcher/LocaleSwitcher";
@@ -62,6 +63,11 @@ const PublicHeader = ({ variant = "light" }: PublicHeaderProps) => {
       label: t("tabs.trackComplaint"),
       href: "/track-complaint",
       icon: Search,
+    },
+    {
+      label: t("tabs.survey"),
+      href: "/survey",
+      icon: Star,
     },
   ];
 

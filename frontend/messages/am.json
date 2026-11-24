@@ -73,7 +73,8 @@
       "home": "መነሻ",
       "complaint": "ቅሬታ",
       "feedback": "አስተያየት",
-      "trackComplaint": "ቅሬታ ይከታተሉ"
+      "trackComplaint": "ቅሬታ ይከታተሉ",
+      "survey": "አገልግሎታችንን ይገምግሙ"
     },
     "login": "ግባ",
     "openMenu": "ምናሌ ክፈት",
@@ -339,5 +340,52 @@
   },
   "Form": {
     "required": "ግዴታ"
+  },
+  "Survey": {
+    "breadcrumb": "የእርካታ መለኪያ",
+    "anonymous": "ስምዎን መጻፍ አያስፈልግም — መልሶችዎ ሚስጥራዊ ናቸው።",
+    "stepOf": "ደረጃ {current} ከ {total}",
+    "duration": "2 ደቂቃ ያህል",
+    "answered": "{count} ከ {total} ተመልሷል",
+    "optional": "አማራጭ",
+    "preferNotHint": "«መግለጽ አልፈልግም» መምረጥ ይችላሉ።",
+    "fromQr": "ከQR ኮድ በራስ-ሰር የተመረጠ",
+    "sector": "ተቋም / ዘርፍ",
+    "sectorPlaceholder": "ተቋም ይምረጡ",
+    "department": "የአገልግሎት ክፍል",
+    "departmentPlaceholder": "የአገልግሎት ክፍል ይምረጡ (አማራጭ)",
+    "noDepartments": "የተመዘገበ ክፍል የለም",
+    "scaleHint": "ከ1 (በጣም አልረካሁም) እስከ 5 (በጣም ረክቻለሁ) ይምረጡ።",
+    "notUsed": "አልተጠቀምኩም",
+    "charactersLeft": "{count} ፊደላት ቀርተዋል",
+    "next": "ቀጣይ",
+    "back": "ተመለስ",
+    "submit": "አስገባ",
+    "submitting": "በመላክ ላይ...",
+    "errors": {
+      "required": "እባክዎ ይህን ጥያቄ ይመልሱ።",
+      "choose": "እባክዎ አንዱን ይምረጡ።",
+      "rating": "እባክዎ ከ1 እስከ 5 ደረጃ ይምረጡ።",
+      "department": "እባክዎ አገልግሎቱን ያገኙበትን ቦታ ይምረጡ።",
+      "tooLong": "እባክዎ መልስዎ ከ{max} ፊደላት እንዳይበልጥ ያድርጉ።",
+      "submitFailed": "መልሶችዎን ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።"
+    },
+    "closed": {
+      "title": "ይህ መጠይቅ በአሁኑ ጊዜ ክፍት አይደለም",
+      "text": "እባክዎ ቆይተው ይሞክሩ። ምላሽ የሚያስፈልገው ችግር ካለዎት ቅሬታ ማቅረብ ይችላሉ።"
+    },
+    "loadError": {
+      "title": "መጠይቁን መጫን አልተቻለም",
+      "retry": "እንደገና ይሞክሩ"
+    },
+    "thanks": {
+      "title": "እናመሰግናለን!",
+      "text": "አስተያየትዎ ተመዝግቧል። የሰጡን መረጃ አገልግሎታችንን ለማሻሻል ይረዳናል።",
+      "anonymous": "ስምዎም ሆነ ማንነትዎን የሚገልጽ መረጃ አልተመዘገበም።",
+      "complaintTitle": "የተለየ ችግር አጋጥሞዎታል?",
+      "complaintText": "ይህ መጠይቅ ቅሬታ አይደለም። ምላሽ የሚያስፈልገው ችግር ካለዎት ቅሬታ ያቅርቡ — የመከታተያ ቁጥር ይሰጥዎታል።",
+      "complaintCta": "ቅሬታ ያቅርቡ",
+      "home": "ወደ መነሻ ገጽ ይመለሱ"
+    }
   }
 }

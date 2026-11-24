@@ -73,7 +73,8 @@
       "home": "Home",
       "complaint": "Complaint",
       "feedback": "Feedback",
-      "trackComplaint": "Track Complaint"
+      "trackComplaint": "Track Complaint",
+      "survey": "Rate our service"
     },
     "login": "Login",
     "openMenu": "Open menu",
@@ -338,5 +339,52 @@
   },
   "Form": {
     "required": "required"
+  },
+  "Survey": {
+    "breadcrumb": "Satisfaction survey",
+    "anonymous": "You don't need to give your name — your answers are anonymous.",
+    "stepOf": "Step {current} of {total}",
+    "duration": "About 2 minutes",
+    "answered": "{count} of {total} answered",
+    "optional": "Optional",
+    "preferNotHint": "You can choose “Prefer not to say”.",
+    "fromQr": "Selected from the QR code",
+    "sector": "Institution / sector",
+    "sectorPlaceholder": "Select an institution",
+    "department": "Department or service desk",
+    "departmentPlaceholder": "Select a department (optional)",
+    "noDepartments": "No departments listed",
+    "scaleHint": "Choose from 1 (very dissatisfied) to 5 (very satisfied).",
+    "notUsed": "Not used",
+    "charactersLeft": "{count} characters left",
+    "next": "Next",
+    "back": "Back",
+    "submit": "Submit",
+    "submitting": "Submitting...",
+    "errors": {
+      "required": "Please answer this question.",
+      "choose": "Please choose one option.",
+      "rating": "Please choose a rating from 1 to 5.",
+      "department": "Please select where you received the service.",
+      "tooLong": "Please keep your answer under {max} characters.",
+      "submitFailed": "We could not save your answers. Please try again."
+    },
+    "closed": {
+      "title": "This survey is not open at the moment",
+      "text": "Please try again later. If you have a problem that needs an answer, you can submit a complaint."
+    },
+    "loadError": {
+      "title": "The survey could not be loaded",
+      "retry": "Try again"
+    },
+    "thanks": {
+      "title": "Thank you!",
+      "text": "Your answers were recorded. They help us improve our service.",
+      "anonymous": "Your name and anything that identifies you were not recorded.",
+      "complaintTitle": "Did you have a specific problem?",
+      "complaintText": "This survey is not a complaint. If you need an answer, submit a complaint and you will get a tracking number.",
+      "complaintCta": "Submit a complaint",
+      "home": "Back to the home page"
+    }
   }
 }

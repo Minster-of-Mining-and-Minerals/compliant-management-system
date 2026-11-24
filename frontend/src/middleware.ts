@@ -11,6 +11,8 @@ const publicRoutes = [
   "/complaint",
   "/track-complaint",
   "/forgot-password",
+  // Public satisfaction survey (opened from service-desk QR codes)
+  "/survey",
 ];
 const authRoutes = ["/login"];
 
