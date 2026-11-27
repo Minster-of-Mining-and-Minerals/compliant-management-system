@@ -24,7 +24,7 @@ import { Field, focusFirstInvalid } from "@/components/ui/field";
 import { firstError, hasErrors, rules, type FormErrors, serverFieldErrors } from "@/utils/validation";
 
 type InternalComplaintField = "category" | "targetUser" | "targetDepartment" | "description";
-const labelClass = "block text-sm font-normal text-golden-dark";
+const labelClass = "dark:text-golden-bright block text-sm font-normal text-golden-dark";
 
 interface CreateMyComplaintProps {
     isOpen: boolean;
@@ -245,14 +245,14 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
             onClick={handleBackdropClick}
         >
-            <div className="bg-white p-6 rounded-2xl w-full max-w-[800px] shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="dark:bg-card bg-white p-6 rounded-2xl w-full max-w-[800px] shadow-2xl max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-semibold text-primary">
                         Create Internal Complaint
                     </h2>
                     <button
                         onClick={handleClose}
-                        className="text-primary hover:text-gray-600 transition"
+                        className="dark:hover:text-muted-foreground text-primary hover:text-gray-600 transition"
                     >
                         <XIcon className="w-6 h-6 cursor-pointer" />
                     </button>
@@ -340,7 +340,7 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
                                     </SelectContent>
                                 </Select>
                                 {sameSectorUsersError && (
-                                    <p role="status" className="text-sm text-amber-700 mt-1.5">
+                                    <p role="status" className="dark:text-amber-300 text-sm text-amber-700 mt-1.5">
                                         Could not load colleagues. Ensure your account has a sector or department assigned.
                                     </p>
                                 )}
@@ -408,7 +408,7 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
 
                         <Field
                             id="requestedAction"
-                            label={<>Requested Action <span className="text-gray-500">(Optional)</span></>}
+                            label={<>Requested Action <span className="dark:text-muted-foreground text-gray-500">(Optional)</span></>}
                             className="md:col-span-2"
                             labelClassName={labelClass}
                         >
@@ -423,9 +423,9 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
                         </Field>
 
                         <div className="w-full">
-                            <label className="block text-sm text-golden-dark">
+                            <label className="dark:text-golden-bright block text-sm text-golden-dark">
                                 Evidence
-                                <span className="text-gray-500"> (Optional)</span>
+                                <span className="dark:text-muted-foreground text-gray-500"> (Optional)</span>
                             </label>
                             <FileUploadField
                                 className=""
@@ -443,7 +443,7 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
                         <Button
                             onClick={handleClose}
                             type="button"
-                            className="bg-white border border-slate-300 min-w-40 hover:bg-slate-50 h-12 text-base text-primary py-2 rounded-md disabled:opacity-70"
+                            className="dark:bg-card dark:border-border dark:hover:bg-accent bg-white border border-slate-300 min-w-40 hover:bg-slate-50 h-12 text-base text-primary py-2 rounded-md disabled:opacity-70"
                             disabled={isSubmitting}
                         >
                             Cancel
@@ -451,7 +451,7 @@ const CreateMyComplaint = ({ isOpen, onClose, sector_node_id }: CreateMyComplain
                         <Button
                             type="submit"
                             disabled={isSubmitting}
-                            className="bg-primary min-w-52 hover:bg-primary/90 h-12 text-base text-white py-1 rounded-md shadow-md disabled:opacity-70"
+                            className="bg-primary min-w-52 hover:bg-primary/90 h-12 text-base text-primary-foreground py-1 rounded-md shadow-md disabled:opacity-70"
                         >
                             {isSubmitting ? "Submitting..." : "Submit Complaint"}
                         </Button>

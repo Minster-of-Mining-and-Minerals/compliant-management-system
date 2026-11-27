@@ -31,14 +31,14 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
   );
 
   return (
-    <div className=" p-6 border rounded-lg bg-white shadow">
+    <div className=" p-6 border rounded-lg bg-white shadow dark:bg-card">
       <div className="space-y-6">
         {/* Page Header - Single Line Layout */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           {/* Left side - Title and Description */}
           <div>
             {title && (
-              <h1 className="text-2xl font-semibold text-primary/90">{title}</h1>
+              <h1 className="text-2xl font-semibold text-primary/90 dark:text-foreground">{title}</h1>
             )}
             {description && (
               <p className="text-gray-500 text-lg">{description}</p>
@@ -93,7 +93,7 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
         </div>
 
         {/* Main Content */}
-        <div className="bg-white">{children}</div>
+        <div className="bg-white dark:bg-card">{children}</div>
       </div>
     </div>
   );

@@ -5,10 +5,14 @@ import { fetchWithTimeout, resolveApiBaseUrl } from "@/utils/apiUrl";
  * Downloads a round's results as an Excel file. The file is a binary download
  * with the user's login token, so it goes through fetch rather than RTK Query.
  */
-export async function downloadSurveyExport(roundId: string, options: { department?: string } = {}) {
+export async function downloadSurveyExport(
+  roundId: string,
+  options: { department?: string; format?: "xlsx" | "csv" | "json" } = {},
+) {
   const session = await getSession();
   const params = new URLSearchParams();
   if (options.department) params.set("department", options.department);
+  if (options.format && options.format !== "xlsx") params.set("format", options.format);
   const query = params.toString();
 
   const response = await fetchWithTimeout(

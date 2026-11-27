@@ -9,17 +9,17 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // System colours (admin): navy = main action, gold = highlighted action, red = destructive
-        default: "bg-primary text-white hover:bg-primary/90",
-        accent: "bg-golden-deep text-white hover:bg-golden-deep/90",
+        // Solid action colors come from the active theme.
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        accent: "bg-golden-deep text-white hover:bg-golden-deep/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90",
         destructive:
-          "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600/30",
+          "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600/30 dark:bg-destructive dark:text-destructive-foreground dark:hover:bg-destructive/90 dark:focus-visible:ring-destructive/40",
         outline:
-          "border border-slate-300 bg-white text-primary shadow-sm hover:bg-slate-50 hover:text-primary",
+          "border border-slate-300 bg-white text-primary shadow-sm hover:bg-slate-50 hover:text-primary dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted dark:hover:text-foreground",
         secondary:
-          "bg-slate-100 text-primary hover:bg-slate-200",
+          "bg-slate-100 text-primary hover:bg-slate-200 dark:bg-secondary dark:text-secondary-foreground dark:hover:bg-muted",
         ghost:
-          "text-primary hover:bg-slate-100 hover:text-primary",
+          "text-primary hover:bg-slate-100 hover:text-primary dark:text-foreground dark:hover:bg-muted dark:hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

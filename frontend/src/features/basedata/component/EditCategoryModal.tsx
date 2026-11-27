@@ -29,7 +29,7 @@ const DESCRIPTION_MAX = 500;
 
 type CategoryField = "name" | "description" | "nameAm" | "descriptionAm";
 
-const labelClass = "block text-sm font-medium text-slate-700";
+const labelClass = "dark:text-foreground block text-sm font-medium text-slate-700";
 
 export default function EditCategoryModal({ category, onClose }: EditCategoryModalProps) {
   const [name, setName] = useState("");
@@ -165,7 +165,7 @@ export default function EditCategoryModal({ category, onClose }: EditCategoryMod
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading} className="bg-primary text-white hover:bg-primary/90">
+            <Button type="submit" disabled={isLoading} className="bg-primary text-primary-foreground hover:bg-primary/90">
               {isLoading ? "Saving..." : "Save changes"}
             </Button>
           </DialogFooter>

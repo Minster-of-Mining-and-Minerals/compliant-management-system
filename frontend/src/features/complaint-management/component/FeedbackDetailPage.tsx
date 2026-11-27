@@ -17,36 +17,36 @@ const FeedbackDetailPage = () => {
   } = useGetFeedbackByIdQuery(feedbackId);
   // 1️⃣ Loading
   if (isLoading) {
-    return <div className="p-6 text-gray-500">Loading feedback...</div>;
+    return <div className="dark:text-muted-foreground p-6 text-gray-500">Loading feedback...</div>;
   }
 
   // 2️⃣ Request failed
   if (isError) {
     return (
-      <div className="p-6 text-red-600">Failed to load feedback details.</div>
+      <div className="dark:text-red-300 p-6 text-red-600">Failed to load feedback details.</div>
     );
   }
 
   // 3️⃣ No data yet / invalid response
   if (!feedback) {
-    return <div className="p-6 text-red-600">No feedback found.</div>;
+    return <div className="dark:text-red-300 p-6 text-red-600">No feedback found.</div>;
   }
 
   return (
     <div className="flex flex-col space-y-10">
       <div>
-        <Card className="bg-golden-dark10 rounded-lg shadow-sm border border-[#BFD7EA] overflow-hidden">
+        <Card className="dark:border-border bg-golden-dark10 rounded-lg shadow-sm border border-[#BFD7EA] overflow-hidden">
           <CardContent className="">
-            <div className="flex items-center justify-between mb- pb-3 border-b border-gray-200">
+            <div className="dark:border-border flex items-center justify-between mb- pb-3 border-b border-gray-200">
               <div className="flex items-center gap-2.5">
                 <div className="p-2  rounded-lg">
-                  <BiCommentDetail className="h-5 w-5 text-golden-dark" />
+                  <BiCommentDetail className="dark:text-golden-bright h-5 w-5 text-golden-dark" />
                 </div>
                 <div>
-                  <CardTitle className="text-golden-dark text-lg font-semibold m-0">
+                  <CardTitle className="dark:text-golden-bright text-golden-dark text-lg font-semibold m-0">
                     Feedback Details
                   </CardTitle>
-                  <p className="text-sm text-gray-600">
+                  <p className="dark:text-muted-foreground text-sm text-gray-600">
                     Detailed information about the feedback
                   </p>
                 </div>
@@ -58,23 +58,23 @@ const FeedbackDetailPage = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Left column */}
-        <Card className="border border-gray-200 shadow-sm">
+        <Card className="dark:border-border border border-gray-200 shadow-sm">
           <CardContent className=" space-y-4">
             <div>
-              <p className="text-xs text-gray-500 uppercase">Full Name</p>
-              <p className="text-sm font-medium text-golden-dark">
+              <p className="dark:text-muted-foreground text-xs text-gray-500 uppercase">Full Name</p>
+              <p className="dark:text-golden-bright text-sm font-medium text-golden-dark">
                 {feedback.full_name || "Anonymous User"}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-gray-500 uppercase">Rating</p>
+              <p className="dark:text-muted-foreground text-xs text-gray-500 uppercase">Rating</p>
              <div className="flex items-center gap-1">
   {[1, 2, 3, 4, 5].map((star) =>
     star <= feedback.rating ? (
       <BiSolidStar
         key={star}
-        className="h-4 w-4 text-golden-dark"
+        className="dark:text-golden-bright h-4 w-4 text-golden-dark"
       />
     ) : (
       <BiStar
@@ -84,7 +84,7 @@ const FeedbackDetailPage = () => {
     )
   )}
 
-  <span className="ml-2 text-sm font-medium text-golden-dark">
+  <span className="dark:text-golden-bright ml-2 text-sm font-medium text-golden-dark">
     {feedback.rating} / 5
   </span>
 </div>
@@ -92,8 +92,8 @@ const FeedbackDetailPage = () => {
             </div>
 
             <div>
-              <p className="text-xs text-gray-500 uppercase">Submitted At</p>
-              <p className="text-sm font-medium text-golden-dark">
+              <p className="dark:text-muted-foreground text-xs text-gray-500 uppercase">Submitted At</p>
+              <p className="dark:text-golden-bright text-sm font-medium text-golden-dark">
                 {formatDateTime(feedback.created_at)}
               </p>
             </div>
@@ -101,20 +101,20 @@ const FeedbackDetailPage = () => {
         </Card>
 
         {/* Right column */}
-        <Card className="border border-gray-200 shadow-sm">
+        <Card className="dark:border-border border border-gray-200 shadow-sm">
           <CardContent className=" space-y-4">
             <div>
-              <p className="text-xs text-gray-500 uppercase">Sector</p>
-              <p className="text-sm font-medium text-golden-dark">
+              <p className="dark:text-muted-foreground text-xs text-gray-500 uppercase">Sector</p>
+              <p className="dark:text-golden-bright text-sm font-medium text-golden-dark">
                 {feedback.sectorNode?.name || "—"}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-gray-500 uppercase">
+              <p className="dark:text-muted-foreground text-xs text-gray-500 uppercase">
                 Sector Description
               </p>
-              <p className="text-sm text-golden-dark">
+              <p className="dark:text-golden-bright text-sm text-golden-dark">
                 {feedback.sectorNode?.description || "—"}
               </p>
             </div>
@@ -122,16 +122,16 @@ const FeedbackDetailPage = () => {
         </Card>
 
         {/* Full width feedback message */}
-        <Card className="md:col-span-2 border border-gray-200 shadow-sm">
+        <Card className="dark:border-border md:col-span-2 border border-gray-200 shadow-sm">
           <CardContent className="">
             <div className="flex items-center gap-2 mb-3">
-              <BiCommentX className="h-5 w-5 text-golden-dark" />
-              <p className="text-sm font-semibold text-gray-500">
+              <BiCommentX className="dark:text-golden-bright h-5 w-5 text-golden-dark" />
+              <p className="dark:text-muted-foreground text-sm font-semibold text-gray-500">
                 Feedback Message
               </p>
             </div>
 
-            <p className="text-sm text-golden-dark leading-relaxed">
+            <p className="dark:text-golden-bright text-sm text-golden-dark leading-relaxed">
               {feedback.feedback}
             </p>
           </CardContent>

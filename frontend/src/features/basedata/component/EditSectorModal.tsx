@@ -26,7 +26,7 @@ interface EditSectorModalProps {
 // Hard input limit; the full rules live in validateSectorFields (mirrors the backend)
 const NAME_MAX = 255;
 
-const labelClass = "block text-sm font-medium text-slate-700";
+const labelClass = "dark:text-foreground block text-sm font-medium text-slate-700";
 
 export default function EditSectorModal({ sector, onClose }: EditSectorModalProps) {
   const [name, setName] = useState("");
@@ -150,7 +150,7 @@ export default function EditSectorModal({ sector, onClose }: EditSectorModalProp
             </Field>
           </div>
 
-          <label className="mt-4 flex items-center gap-3 text-sm text-slate-700">
+          <label className="dark:text-foreground mt-4 flex items-center gap-3 text-sm text-slate-700">
             <input
               type="checkbox"
               checked={isActive}
@@ -159,14 +159,14 @@ export default function EditSectorModal({ sector, onClose }: EditSectorModalProp
               className="h-4 w-4 accent-[hsl(var(--primary))]"
             />
             Active
-            <span className="text-xs text-slate-500">(inactive sectors are hidden from the public forms)</span>
+            <span className="dark:text-muted-foreground text-xs text-slate-500">(inactive sectors are hidden from the public forms)</span>
           </label>
 
           <DialogFooter className="mt-6 gap-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading} className="bg-primary text-white hover:bg-primary/90">
+            <Button type="submit" disabled={isLoading} className="bg-primary text-primary-foreground hover:bg-primary/90">
               {isLoading ? "Saving..." : "Save changes"}
             </Button>
           </DialogFooter>

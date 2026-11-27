@@ -79,7 +79,7 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
 
   if (loadingPermissions) {
     return (
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
+      <div className="dark:bg-card dark:border-border bg-white border border-gray-200 rounded-lg shadow-sm">
         <div className="p-6 border-b">
           <h3 className="text-xl font-bold text-primary">
             Permission Matrix
@@ -87,7 +87,7 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
         </div>
         <div className="p-8 text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="text-sm text-gray-500 mt-2">Loading permissions...</p>
+          <p className="dark:text-muted-foreground text-sm text-gray-500 mt-2">Loading permissions...</p>
         </div>
       </div>
     );
@@ -95,13 +95,13 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
 
   if (resourceGroups.length === 0) {
     return (
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
+      <div className="dark:bg-card dark:border-border bg-white border border-gray-200 rounded-lg shadow-sm">
         <div className="p-6 border-b">
           <h3 className="text-xl font-bold text-primary">
             Permission Matrix
           </h3>
         </div>
-        <div className="p-8 text-center text-gray-500">
+        <div className="dark:text-muted-foreground p-8 text-center text-gray-500">
           No permissions available
         </div>
       </div>
@@ -110,7 +110,7 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
 
   return (
     <div
-      className={`bg-white border rounded-lg shadow-sm ${error ? "border-destructive" : "border-gray-200"}`}
+      className={`dark:bg-card bg-white border rounded-lg shadow-sm ${error ? "border-destructive" : "dark:border-border border-gray-200"}`}
     >
       <div className="p-6 border-b">
         <div className="flex items-center justify-between">
@@ -133,18 +133,18 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
               type="button"
               onClick={toggleSelectAll}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${
-                isAllSelected() ? "bg-green-600" : "bg-gray-400"
+                isAllSelected() ? "bg-green-600" : "dark:bg-accent bg-gray-400"
               }`}
               title={isAllSelected() ? "Deselect All" : "Select All"}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
+                className={`dark:bg-card inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
                   isAllSelected() ? "translate-x-6" : "translate-x-1"
                 }`}
               />
             </button>
             {/* select all, Deselect All text */}
-            <div className="text-sm font-medium text-gray-700">
+            <div className="dark:text-foreground text-sm font-medium text-gray-700">
               {isAllSelected() ? "Deselect All" : "Select All"}
             </div>
           </div>
@@ -172,7 +172,7 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleResource(group.resource)}
-                      className="p-1 hover:bg-gray-200 rounded"
+                      className="dark:hover:bg-accent p-1 hover:bg-gray-200 rounded"
                     >
                       {isExpanded ? (
                         <ChevronDown className="h-5 w-5 text-primary hover:text-primary/90" />
@@ -180,7 +180,7 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
                         <ChevronRight className="h-5 w-5 text-primary hover:text-primary/90" />
                       )}
                     </button>
-                    <div className="p-2 text-golden-dark  rounded-lg  ">
+                    <div className="dark:text-golden-bright p-2 text-golden-dark  rounded-lg  ">
                       {resourceIcons[group.resource] || (
                         <Shield className="h-4 w-4" />
                       )}
@@ -209,11 +209,11 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
                         selectAllInResource(group.resource, !isAllSelected);
                       }}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${
-                        isAllSelected ? "bg-green-600" : "bg-gray-400"
+                        isAllSelected ? "bg-green-600" : "dark:bg-accent bg-gray-400"
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
+                        className={`dark:bg-card inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
                           isAllSelected ? "translate-x-6" : "translate-x-1"
                         }`}
                       />
@@ -231,12 +231,12 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
                       transition={{ duration: 0.25 }}
                       className="overflow-hidden"
                     >
-                      <div className="p-4 bg-white rounded-b-lg border-t border-gray-200">
+                      <div className="dark:bg-card dark:border-border p-4 bg-white rounded-b-lg border-t border-gray-200">
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                           {group.permissions.map((permission) => (
                             <label
                               key={permission.permission_id}
-                              className="flex w-full items-center space-x-3 p-3 border border-golden-darkLight rounded-lg hover:bg-gray-50 cursor-pointer transition-colors duration-150"
+                              className="dark:hover:bg-accent flex w-full items-center space-x-3 p-3 border border-golden-darkLight rounded-lg hover:bg-gray-50 cursor-pointer transition-colors duration-150"
                             >
                               <div className="relative">
                                 <input
@@ -271,7 +271,7 @@ export const PermissionMatrix: React.FC<PermissionMatrixProps> = ({
                                 </div>
                               </div>
 
-                              <span className="text-sm font-medium text-gray-700 capitalize">
+                              <span className="dark:text-foreground text-sm font-medium text-gray-700 capitalize">
                                 {permission.action.replace(/_/g, " ")}
                               </span>
                             </label>

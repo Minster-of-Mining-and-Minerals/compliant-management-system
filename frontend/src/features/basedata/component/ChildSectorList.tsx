@@ -30,7 +30,7 @@ export default function ChildSectorList() {
     const [pageSize, setPageSize] = useState(10);
 
     if (isLoading) return <Loading01 />;
-    if (isError || !sector) return <div className="p-8 text-center text-red-500">Error loading sector details or sector not found.</div>;
+    if (isError || !sector) return <div className="dark:text-red-300 p-8 text-center text-red-500">Error loading sector details or sector not found.</div>;
 
     const childrenData = sector.children || [];
     const paginatedChildren = childrenData.slice(
@@ -48,7 +48,7 @@ export default function ChildSectorList() {
             accessorKey: "name",
             header: "Name",
             cell: ({ row }) => (
-                <span className="font-medium text-primary">
+                <span className="font-medium text-primary dark:text-foreground">
                     {row.getValue("name")}
                 </span>
             ),
@@ -100,7 +100,7 @@ export default function ChildSectorList() {
                     <PermissionGuard
                         requireAll={["SECTOR:DELETE"]}
                     >
-                        <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600">
+                        <Button variant="ghost" size="icon" className="dark:text-red-300 dark:hover:text-red-300 text-red-500 hover:text-red-600">
                             <Trash className="h-4 w-4" />
                         </Button>
                     </PermissionGuard>

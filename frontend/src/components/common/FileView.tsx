@@ -6,7 +6,7 @@ export default function FileViewer({ fileUrl }: { fileUrl: string }) {
   // console.log("Rendering FileViewer with fileUrl:", fileUrl, "and type:", type);
   if (!fileUrl) {
     return (
-      <p className="text-gray-600 text-center">
+      <p className="dark:text-muted-foreground text-gray-600 text-center">
         Cannot preview this file.
       </p>
     );   
@@ -35,7 +35,7 @@ export default function FileViewer({ fileUrl }: { fileUrl: string }) {
   }
 
   return (
-    <p className="text-gray-600 text-center">
+    <p className="dark:text-muted-foreground text-gray-600 text-center">
       Cannot preview this file type.
     </p>
   );

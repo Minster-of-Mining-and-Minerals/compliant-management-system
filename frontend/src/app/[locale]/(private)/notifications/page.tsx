@@ -151,7 +151,7 @@ const Notifications = () => {
                 </div>
                 <div className="min-w-0 flex-1">
                     <h1 className="text-xl font-bold text-primary sm:text-2xl">Notifications</h1>
-                    <p className="text-sm text-slate-500">
+                    <p className="dark:text-muted-foreground text-sm text-slate-500">
                         {totalUnread > 0
                             ? `You have ${totalUnread} unread notification${totalUnread === 1 ? "" : "s"}`
                             : "You're all caught up"}
@@ -167,9 +167,9 @@ const Notifications = () => {
                 </Button>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="dark:border-border dark:bg-card overflow-hidden rounded-xl border border-slate-200 bg-white">
                 {/* Toolbar: category tabs + status filter */}
-                <div className="flex flex-col gap-3 border-b border-slate-200 px-4 pt-3 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+                <div className="dark:border-border flex flex-col gap-3 border-b border-slate-200 px-4 pt-3 sm:flex-row sm:items-end sm:justify-between sm:px-6">
                     <div className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         {CATEGORIES.map(({ key, label, icon: Icon }) => {
                             const active = activeCategory === key;
@@ -183,7 +183,7 @@ const Notifications = () => {
                                         "flex shrink-0 items-center gap-2 border-b-[3px] px-3 pb-3 pt-1 text-sm font-semibold transition-colors",
                                         active
                                             ? "border-golden-bright text-primary"
-                                            : "border-transparent text-slate-500 hover:text-primary"
+                                            : "dark:text-muted-foreground border-transparent text-slate-500 hover:text-primary"
                                     )}
                                 >
                                     <Icon className="h-4 w-4" />
@@ -192,7 +192,7 @@ const Notifications = () => {
                                         <span
                                             className={clsx(
                                                 "min-w-[1.25rem] rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold leading-none",
-                                                active ? "bg-primary text-white" : "bg-slate-100 text-slate-600"
+                                                active ? "bg-primary text-primary-foreground" : "dark:bg-muted dark:text-muted-foreground bg-slate-100 text-slate-600"
                                             )}
                                         >
                                             {count}
@@ -203,7 +203,7 @@ const Notifications = () => {
                         })}
                     </div>
 
-                    <div className="mb-3 inline-flex self-start rounded-lg bg-slate-100 p-1 sm:self-auto">
+                    <div className="dark:bg-muted mb-3 inline-flex self-start rounded-lg bg-slate-100 p-1 sm:self-auto">
                         {STATUS_OPTIONS.map(({ key, label }) => (
                             <button
                                 key={key}
@@ -212,8 +212,8 @@ const Notifications = () => {
                                 className={clsx(
                                     "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
                                     statusFilter === key
-                                        ? "bg-white text-primary shadow-sm"
-                                        : "text-slate-500 hover:text-primary"
+                                        ? "dark:bg-card bg-white text-primary shadow-sm"
+                                        : "dark:text-muted-foreground text-slate-500 hover:text-primary"
                                 )}
                             >
                                 {label}
@@ -225,17 +225,17 @@ const Notifications = () => {
                 {/* List */}
                 <div className="min-h-[calc(100vh-18rem)]">
                     {isLoading ? (
-                        <div className="flex flex-col items-center gap-3 py-24 text-slate-400">
+                        <div className="dark:text-muted-foreground flex flex-col items-center gap-3 py-24 text-slate-400">
                             <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                             <p className="text-sm font-medium">Loading your notifications...</p>
                         </div>
                     ) : filteredNotifications.length === 0 ? (
                         <div className="flex flex-col items-center gap-3 py-24 text-center">
-                            <div className="rounded-full bg-slate-100 p-5">
+                            <div className="dark:bg-muted rounded-full bg-slate-100 p-5">
                                 <ActiveIcon className="h-9 w-9 text-slate-300" />
                             </div>
-                            <p className="font-semibold text-slate-600">No notifications here</p>
-                            <p className="text-sm text-slate-400">We'll let you know when something happens.</p>
+                            <p className="dark:text-muted-foreground font-semibold text-slate-600">No notifications here</p>
+                            <p className="dark:text-muted-foreground text-sm text-slate-400">We'll let you know when something happens.</p>
                         </div>
                     ) : (
                         filteredNotifications.map((n, index) => {
@@ -247,7 +247,7 @@ const Notifications = () => {
                             return (
                                 <React.Fragment key={n.notification_id}>
                                     {currentDate !== prevDate && (
-                                        <div className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 sm:px-6">
+                                        <div className="dark:border-border dark:bg-muted dark:text-muted-foreground border-b border-slate-100 bg-slate-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 sm:px-6">
                                             {currentDate}
                                         </div>
                                     )}
@@ -256,8 +256,8 @@ const Notifications = () => {
                                         type="button"
                                         onClick={() => handleNotificationClick(n)}
                                         className={clsx(
-                                            "group relative flex w-full gap-4 border-b border-slate-100 px-4 py-4 text-left transition-colors last:border-b-0 sm:px-6",
-                                            n.is_read ? "bg-white hover:bg-slate-50" : "bg-primary/[0.04] hover:bg-primary/[0.07]"
+                                            "dark:border-border group relative flex w-full gap-4 border-b border-slate-100 px-4 py-4 text-left transition-colors last:border-b-0 sm:px-6",
+                                            n.is_read ? "dark:bg-card dark:hover:bg-accent bg-white hover:bg-slate-50" : "bg-primary/[0.04] hover:bg-primary/[0.07]"
                                         )}
                                     >
                                         {!n.is_read && (
@@ -267,7 +267,7 @@ const Notifications = () => {
                                         <div
                                             className={clsx(
                                                 "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-                                                n.is_read ? "bg-slate-100 text-slate-400" : "bg-primary text-white"
+                                                n.is_read ? "dark:bg-muted dark:text-muted-foreground bg-slate-100 text-slate-400" : "bg-primary text-primary-foreground"
                                             )}
                                         >
                                             <Icon className="h-[18px] w-[18px]" />
@@ -278,12 +278,12 @@ const Notifications = () => {
                                                 <h3
                                                     className={clsx(
                                                         "flex-1 text-sm sm:text-[15px]",
-                                                        n.is_read ? "font-medium text-slate-600" : "font-bold text-slate-900"
+                                                        n.is_read ? "dark:text-muted-foreground font-medium text-slate-600" : "dark:text-foreground font-bold text-slate-900"
                                                     )}
                                                 >
                                                     {n.title}
                                                 </h3>
-                                                <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">
+                                                <span className="dark:text-muted-foreground shrink-0 whitespace-nowrap text-xs text-slate-400">
                                                     {formatTime(n.created_at)}
                                                 </span>
                                             </div>
@@ -291,19 +291,19 @@ const Notifications = () => {
                                             <p
                                                 className={clsx(
                                                     "mt-1 text-sm leading-relaxed",
-                                                    n.is_read ? "text-slate-500" : "text-slate-700"
+                                                    n.is_read ? "dark:text-muted-foreground text-slate-500" : "dark:text-foreground text-slate-700"
                                                 )}
                                             >
                                                 {renderMessage(n)}
                                             </p>
 
                                             <div className="mt-2 flex items-center gap-2">
-                                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                                                <span className="dark:bg-muted dark:text-muted-foreground rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
                                                     {typeLabel(n.type)}
                                                 </span>
                                                 {!n.is_read && (
-                                                    <span className="flex items-center gap-1 text-[11px] font-semibold text-golden-deep">
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-golden-deep" />
+                                                    <span className="dark:text-golden-bright flex items-center gap-1 text-[11px] font-semibold text-golden-deep">
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-golden-deep dark:bg-primary" />
                                                         New
                                                     </span>
                                                 )}

@@ -30,7 +30,7 @@ export const BasicInfo: React.FC<BasicInfoProps> = ({
   errors = {},
 }) => {
   return (
-    <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
+    <div className="dark:bg-card dark:border-border bg-white border border-gray-200 rounded-lg shadow-sm">
       <div className="p-6 border-b">
         <h3 className="text-xl font-bold text-primary">Basic Information</h3>
       </div>
@@ -48,7 +48,7 @@ export const BasicInfo: React.FC<BasicInfoProps> = ({
               placeholder="e.g., Project Manager, Developer"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full h-11 border border-gray-300 px-4 py-3 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
+              className="dark:border-border w-full h-11 border border-gray-300 px-4 py-3 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
             />
           </Field>
 
@@ -87,7 +87,7 @@ export const BasicInfo: React.FC<BasicInfoProps> = ({
               rows={4}
               value={description}
               onChange={(val) => setDescription(val)}
-              className="w-full min-h-[44px] border border-gray-300 px-4 py-3 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 outline-none resize-none"
+              className="dark:border-border w-full min-h-[44px] border border-gray-300 px-4 py-3 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 outline-none resize-none"
             />
           </Field>
         </div>

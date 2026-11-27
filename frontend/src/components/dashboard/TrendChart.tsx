@@ -56,7 +56,7 @@ export default function TrendChart({ data, series, yDomain, height = 260 }: Tren
 
   return (
     <div>
-      <ul className="mb-3 flex flex-wrap gap-4 text-xs text-slate-600">
+      <ul className="dark:text-muted-foreground mb-3 flex flex-wrap gap-4 text-xs text-slate-600">
         {series.map((s) => (
           <li key={s.key} className="flex items-center gap-1.5">
             <span className="h-0.5 w-4 rounded" style={{ backgroundColor: s.color }} />
@@ -67,11 +67,11 @@ export default function TrendChart({ data, series, yDomain, height = 260 }: Tren
       <div style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-            <CartesianGrid stroke="#E2E8F0" vertical={false} />
+            <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={formatTick}
-              tick={{ fontSize: 11, fill: "#64748B" }}
+              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
               tickLine={false}
               axisLine={false}
               minTickGap={24}
@@ -79,13 +79,20 @@ export default function TrendChart({ data, series, yDomain, height = 260 }: Tren
             <YAxis
               domain={yDomain ?? [0, "auto"]}
               allowDecimals={!!yDomain}
-              tick={{ fontSize: 11, fill: "#64748B" }}
+              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
               tickLine={false}
               axisLine={false}
             />
             <Tooltip
               labelFormatter={(v) => new Date(v as string).toLocaleDateString()}
-              contentStyle={{ borderRadius: 8, borderColor: "#E2E8F0", fontSize: 12 }}
+              contentStyle={{
+                backgroundColor: "hsl(var(--popover))",
+                borderColor: "hsl(var(--border))",
+                borderRadius: 8,
+                color: "hsl(var(--popover-foreground))",
+                fontSize: 12,
+              }}
+              cursor={{ stroke: "hsl(var(--border))" }}
             />
             {series.map((s) => (
               <Line

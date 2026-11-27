@@ -84,7 +84,7 @@ export default function SectorRepresentativesTable({ headId }: { headId?: string
             accessorFn: (row) => row.representative?.full_name,
             header: "Name",
             cell: ({ row }) => (
-                <span className="font-medium text-primary">
+                <span className="font-medium text-primary dark:text-foreground">
                     {row.original.representative?.full_name || "Unknown"}
                 </span>
             ),
@@ -143,7 +143,7 @@ export default function SectorRepresentativesTable({ headId }: { headId?: string
                                     onClick={() => openDelegateModal(repId)}
                                     disabled={isRemoving || isUpdating}
                                 >
-                                    <ShieldAlert className="h-4 w-4 text-amber-500" />
+                                    <ShieldAlert className="dark:text-amber-300 h-4 w-4 text-amber-500" />
                                 </Button>
                             </PermissionGuard>)}
                         {canManage && (
@@ -157,7 +157,7 @@ export default function SectorRepresentativesTable({ headId }: { headId?: string
                                     onClick={() => setConfirmAction({ type: 'relegate', id: repId })}
                                     disabled={isRemoving || isUpdating}
                                 >
-                                    <ShieldMinus className="h-4 w-4 text-blue-500" />
+                                    <ShieldMinus className="dark:text-blue-300 h-4 w-4 text-blue-500" />
                                 </Button>
                             </PermissionGuard>
 
@@ -175,7 +175,7 @@ export default function SectorRepresentativesTable({ headId }: { headId?: string
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="text-red-500 hover:text-red-600"
+                                className="dark:text-red-300 dark:hover:text-red-300 text-red-500 hover:text-red-600"
                                 onClick={() => setConfirmAction({ type: 'remove', id: repId })}
                                 disabled={isRemoving || isUpdating}
                             >

@@ -30,7 +30,7 @@ export default function TimelineOpener({ onOpen }: TimelineOpenerProps) {
                     ease: "easeInOut",
                 }}
             >
-                <ArrowRightLeft size={22} className="text-golden-dark" />
+                <ArrowRightLeft size={22} className="dark:text-golden-bright text-golden-dark" />
             </motion.div>
         </div>
     );

@@ -51,10 +51,10 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
   ) => {
     // Base styles from the first Input
     let inputClasses = cn(
-      "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+      "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-muted dark:border-input dark:text-foreground border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
       // Base focus for normal state
       !error && !success
-        ? "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[2px]"
+        ? "focus-visible:border-ring dark:focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[2px]"
         : "",
       // Error state (error prop or aria-invalid) uses the destructive theme token
       error
@@ -62,10 +62,10 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
         : "",
       // Focus for success state
       success
-        ? "focus-visible:ring-green-200 focus-visible:border-green-500 dark:focus-visible:border-green-600"
+        ? "dark:focus-visible:ring-green-400/40 focus-visible:ring-green-200 focus-visible:border-green-500 dark:focus-visible:border-green-600"
         : "",
       // ARIA invalid styling
-      "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+      "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive dark:aria-invalid:focus-visible:border-destructive",
       className
     );
 
@@ -75,7 +75,7 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
     } else if (success) {
       inputClasses = cn(
         inputClasses,
-        "border-green-500 focus:ring-green-200 dark:border-green-600"
+        "dark:focus:ring-green-400/40 border-green-500 focus:ring-green-200 dark:border-green-600"
       );
     }
 
@@ -107,8 +107,8 @@ const Input: FC<InputProps> = forwardRef<HTMLInputElement, InputProps>(
               error
                 ? "text-destructive"
                 : success
-                ? "text-green-500"
-                : "text-gray-500"
+                ? "dark:text-green-300 text-green-500"
+                : "dark:text-muted-foreground text-gray-500"
             )}
           >
             {hint}

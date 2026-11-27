@@ -15,7 +15,7 @@ import { Field, focusFirstInvalid } from "@/components/ui/field";
 import { hasErrors, validateCategoryFields, type FormErrors, serverFieldErrors } from "@/utils/validation";
 
 type CategoryField = "name" | "description" | "nameAm" | "descriptionAm";
-const labelClass = "text-sm font-medium text-golden-dark";
+const labelClass = "dark:text-golden-bright text-sm font-medium text-golden-dark";
 
 interface CreateComplaintCategoryModalProps {
     isOpen: boolean;
@@ -94,7 +94,7 @@ export const CreateComplaintCategoryModal: React.FC<
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
             onClick={handleBackdropClick}
         >
-            <div className="bg-white p-6 rounded-2xl w-full max-w-[500px] shadow-2xl">
+            <div className="dark:bg-card bg-white p-6 rounded-2xl w-full max-w-[500px] shadow-2xl">
                 {/* Header */}
                 <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-semibold text-primary">
@@ -102,7 +102,7 @@ export const CreateComplaintCategoryModal: React.FC<
                     </h2>
                     <button
                         onClick={handleClose}
-                        className="text-primary hover:text-gray-600 transition"
+                        className="dark:hover:text-muted-foreground text-primary hover:text-gray-600 transition"
                     >
                         <XIcon className="w-6 h-6 cursor-pointer" />
                     </button>
@@ -117,12 +117,12 @@ export const CreateComplaintCategoryModal: React.FC<
                                 onValueChange={(val) => setType(val as "internal" | "external")}
                             >
                                 <Field label="Category Type" required labelClassName={labelClass}>
-                                    <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
+                                    <SelectTrigger className="dark:bg-card w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
                                         <SelectValue placeholder="Select Category Type" />
                                     </SelectTrigger>
                                 </Field>
 
-                                <SelectContent className="text-primary bg-white">
+                                <SelectContent className="dark:bg-card text-primary bg-white">
                                     <SelectItem value="internal">Internal</SelectItem>
                                     <SelectItem value="external">External</SelectItem>
                                 </SelectContent>
@@ -143,7 +143,7 @@ export const CreateComplaintCategoryModal: React.FC<
 
                     <Field
                         id="category-name-am"
-                        label={<>ስም (አማርኛ) <span className="font-normal text-gray-500">— optional</span></>}
+                        label={<>ስም (አማርኛ) <span className="dark:text-muted-foreground font-normal text-gray-500">— optional</span></>}
                         error={errors.nameAm}
                         labelClassName={labelClass}
                     >
@@ -174,7 +174,7 @@ export const CreateComplaintCategoryModal: React.FC<
 
                     <Field
                         id="category-description-am"
-                        label={<>መግለጫ (አማርኛ) <span className="font-normal text-gray-500">— optional</span></>}
+                        label={<>መግለጫ (አማርኛ) <span className="dark:text-muted-foreground font-normal text-gray-500">— optional</span></>}
                         error={errors.descriptionAm}
                         labelClassName={labelClass}
                     >

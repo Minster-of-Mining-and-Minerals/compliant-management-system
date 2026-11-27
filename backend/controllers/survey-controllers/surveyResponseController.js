@@ -15,6 +15,7 @@ const {
   UserType,
 } = require("../../models");
 const { validateAnswers } = require("../../services/survey/answerValidator");
+const { dispatchSurveyWorkflows } = require("../../services/survey/workflowService");
 const {
   isRoundOpen,
   localDateString,
@@ -85,6 +86,32 @@ const saveResponse = async ({ round, departmentId, channel, rows }, transaction)
 };
 
 /* ======================= Public (external survey, no login) ======================= */
+
+// GET /api/surveys/public — all currently open external surveys & dynamic forms
+const listPublicSurveys = async (req, res) => {
+  try {
+    const surveys = await Survey.findAll({
+      where: { audience: "external", is_active: true },
+      include: [{ model: SurveyRound, as: "rounds", where: { status: "open" }, required: true }],
+      order: [["code", "ASC"]],
+    });
+
+    const openForms = [];
+    for (const s of surveys) {
+      const openRound = (s.rounds || []).find((r) => isRoundOpen(r));
+      if (!openRound) continue;
+      openForms.push({
+        ...surveyMeta(s),
+        round: { round_id: openRound.round_id, name: openRound.name, closes_at: openRound.closes_at },
+      });
+    }
+
+    return res.json({ success: true, data: openForms });
+  } catch (error) {
+    console.error("listPublicSurveys error:", error);
+    return res.status(500).json({ success: false, message: "Could not load public forms." });
+  }
+};
 
 // GET /api/surveys/public/:code?qr=CODE
 const getPublicSurvey = async (req, res) => {
@@ -163,6 +190,12 @@ const submitPublicResponse = async (req, res) => {
       ),
     );
 
+    dispatchSurveyWorkflows(round.version.definition, {
+      surveyCode: req.params.code,
+      roundId: round.round_id,
+      answers: req.body.answers,
+    });
+
     return res.status(201).json({ success: true, message: "Thank you. Your answers were recorded." });
   } catch (error) {
     console.error("submitPublicResponse error:", error);
@@ -213,6 +246,7 @@ const getMySurveys = async (req, res) => {
       data: open.map((r) => ({
         round_id: r.round_id,
         name: r.name,
+        opens_at: r.opens_at,
         closes_at: r.closes_at,
         survey: surveyMeta(r.survey),
         has_responded: answeredIds.has(r.round_id),
@@ -276,6 +310,12 @@ const submitStaffResponse = async (req, res) => {
       await saveResponse({ round, departmentId: null, channel: "staff", rows }, transaction);
     });
 
+    dispatchSurveyWorkflows(round.version.definition, {
+      surveyCode: round.survey.code,
+      roundId: round.round_id,
+      answers: req.body.answers,
+    });
+
     return res.status(201).json({ success: true, message: "Thank you. Your answers were recorded anonymously." });
   } catch (error) {
     if (error.name === "SequelizeUniqueConstraintError") {
@@ -291,6 +331,7 @@ const submitStaffResponse = async (req, res) => {
 };
 
 module.exports = {
+  listPublicSurveys,
   getPublicSurvey,
   submitPublicResponse,
   getMySurveys,

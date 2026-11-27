@@ -77,20 +77,20 @@ export function DataTable<TData, TValue>({
 
 	return (
 		<div className="w-full space-y-3">
-			{/* System table style: white card, navy header, plain rows with light dividers */}
-			<div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+			{/* Use a neutral header and row states in dark mode. */}
+			<div className="dark:border-border dark:bg-card overflow-x-auto rounded-xl border border-slate-200 bg-white">
 			<Table className="min-w-full">
 				<TableHeader>
 					{table.getHeaderGroups().map((headerGroup) => (
 						<TableRow
 							key={headerGroup.id}
-							className="border-0 bg-primary hover:bg-primary"
+							className="border-0 bg-primary hover:bg-primary dark:border-b dark:border-border dark:bg-muted dark:hover:bg-muted"
 						>
 							{headerGroup.headers.map((header) => {
 								return (
 									<TableHead
 										key={header.id}
-										className="h-11 px-4 text-xs font-semibold text-white"
+										className="h-11 px-4 text-xs font-semibold text-white dark:text-foreground"
 									>
 										{header.isPlaceholder
 											? null
@@ -110,7 +110,7 @@ export function DataTable<TData, TValue>({
 							<TableRow
 								key={row.id}
 								data-state={row.getIsSelected() ? "selected" : undefined}
-								className="border-b border-slate-100 bg-white transition-colors even:bg-slate-50/70 hover:bg-slate-100/70 data-[state=selected]:bg-primary/5"
+								className="dark:border-border dark:bg-card dark:even:bg-muted/70 dark:hover:bg-accent/70 border-b border-slate-100 bg-white transition-colors even:bg-slate-50/70 hover:bg-slate-100/70 data-[state=selected]:bg-primary/5 dark:data-[state=selected]:bg-accent"
 							>
 								{row.getVisibleCells().map((cell) => (
 									<TableCell key={cell.id} className="px-4 py-3">
@@ -121,7 +121,7 @@ export function DataTable<TData, TValue>({
 						))
 					) : (
 						<TableRow className="hover:bg-transparent">
-							<TableCell colSpan={columns.length} className="h-24 text-center text-slate-500">
+							<TableCell colSpan={columns.length} className="dark:text-muted-foreground h-24 text-center text-slate-500">
 								No results.
 							</TableCell>
 						</TableRow>

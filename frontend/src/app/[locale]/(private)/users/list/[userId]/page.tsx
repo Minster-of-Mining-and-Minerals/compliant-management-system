@@ -30,10 +30,10 @@ const UserViewPage = () => {
     if (!mappedUser) return <p>No user found</p>
 
     return (
-        <div className="min-h-screen w-full bg-[#F9FBFC] p-6">
+        <div className="dark:bg-card min-h-screen w-full bg-[#F9FBFC] p-6">
             <div className="w-full mx-auto space-y-6">
 
-                <div className="bg-white w-full rounded-xl border shadow-sm">
+                <div className="dark:bg-card bg-white w-full rounded-xl border shadow-sm">
                     {/* Header */}
                     <div className="flex items-center gap-4 border-b px-6 py-4">
                         <div className="relative w-20 h-20 rounded-full border overflow-hidden flex items-center justify-center">
@@ -44,7 +44,7 @@ const UserViewPage = () => {
                             <h2 className="text-xl font-semibold text-primary">
                                 {mappedUser.name}
                             </h2>
-                            <p className="text-sm text-gray-600">{mappedUser.email}</p>
+                            <p className="dark:text-muted-foreground text-sm text-gray-600">{mappedUser.email}</p>
                         </div>
                     </div>
 
@@ -56,24 +56,24 @@ const UserViewPage = () => {
 
 
                             <div>
-                                <p className="text-gray-500">Phone</p>
+                                <p className="dark:text-muted-foreground text-gray-500">Phone</p>
                                 <p className="font-medium">{mappedUser.phone || "—"}</p>
                             </div>
 
                             <div>
-                                <p className="text-gray-500">Status</p>
+                                <p className="dark:text-muted-foreground text-gray-500">Status</p>
                                 <p className="font-medium">
                                     {mappedUser.status}
                                 </p>
                             </div>
 
                             <div>
-                                <p className="text-gray-500">User Type</p>
+                                <p className="dark:text-muted-foreground text-gray-500">User Type</p>
                                 <p className="font-medium">{mappedUser.userType}</p>
                             </div>
 
                             <div>
-                                <p className="text-gray-500">Roles</p>
+                                <p className="dark:text-muted-foreground text-gray-500">Roles</p>
                                 <p className="font-medium">
                                     {mappedUser.roles?.join(", ")}
                                 </p>
@@ -81,7 +81,7 @@ const UserViewPage = () => {
 
 
                             <div>
-                                <p className="text-gray-500">Created At</p>
+                                <p className="dark:text-muted-foreground text-gray-500">Created At</p>
                                 <p className="font-medium">{mappedUser.createdAt}</p>
                             </div>
                         </div>

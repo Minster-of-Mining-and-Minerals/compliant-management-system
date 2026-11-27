@@ -94,7 +94,7 @@ export default function MyComplaintTable() {
       accessorKey: "ticketing_code",
       header: "Ticket Code",
       cell: ({ row }) => (
-        <span className="font-medium text-primary">
+        <span className="font-medium text-primary dark:text-foreground">
           {row.getValue("ticketing_code")}
         </span>
       ),

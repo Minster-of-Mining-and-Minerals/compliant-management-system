@@ -87,7 +87,7 @@ export default function FeedbackDashboard({ filters, setFilters }: Props) {
               k.avg_rating === null ? "—" : (
                 <>
                   {k.avg_rating}
-                  <span className="text-base font-medium text-slate-500"> / 5</span>
+                  <span className="dark:text-muted-foreground text-base font-medium text-slate-500"> / 5</span>
                 </>
               )
             }
@@ -115,7 +115,7 @@ export default function FeedbackDashboard({ filters, setFilters }: Props) {
           <Panel title="Average rating over time" subtitle={PERIOD_LABELS[filters.period]} className="lg:col-span-2">
             <TrendChart
               data={data.trend}
-              series={[{ key: "avg_rating", label: "Average rating", color: "#8A6A0E" }]}
+              series={[{ key: "avg_rating", label: "Average rating", color: "var(--dashboard-rating)" }]}
               yDomain={[1, 5]}
             />
           </Panel>
@@ -123,14 +123,14 @@ export default function FeedbackDashboard({ filters, setFilters }: Props) {
             <ul className="flex flex-col gap-3">
               {data.by_rating.map((r) => (
                 <li key={r.rating} className="flex items-center gap-3 text-sm">
-                  <span className="w-8 shrink-0 text-slate-600">{r.rating} ★</span>
-                  <div className="h-2.5 flex-1 rounded-full bg-slate-100">
+                  <span className="dark:text-muted-foreground w-8 shrink-0 text-slate-600">{r.rating} ★</span>
+                  <div className="dark:bg-muted h-2.5 flex-1 rounded-full bg-slate-100">
                     <div
                       className={`h-full rounded-full ${RATING_BAR[r.rating]}`}
                       style={{ width: k.total ? `${(r.count / k.total) * 100}%` : "0%" }}
                     />
                   </div>
-                  <span className="w-10 shrink-0 text-right font-semibold text-slate-900">{formatNumber(r.count)}</span>
+                  <span className="dark:text-foreground w-10 shrink-0 text-right font-semibold text-slate-900">{formatNumber(r.count)}</span>
                 </li>
               ))}
             </ul>
@@ -141,7 +141,7 @@ export default function FeedbackDashboard({ filters, setFilters }: Props) {
           <Panel title="Average rating by sector" subtitle="Lowest first · click a sector to filter">
             <BarList
               max={5}
-              barClass="bg-golden-deep"
+              barClass="bg-golden-deep dark:bg-primary"
               items={[...data.by_sector]
                 .filter((s) => s.avg_rating !== null)
                 .sort((a, b) => (a.avg_rating ?? 0) - (b.avg_rating ?? 0))
@@ -160,20 +160,20 @@ export default function FeedbackDashboard({ filters, setFilters }: Props) {
             {data.low_ratings.length === 0 ? (
               <EmptyState text="No low ratings in this period." />
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="dark:divide-border divide-y divide-slate-100">
                 {data.low_ratings.map((f) => (
                   <li key={f.feedback_id} className="py-3 first:pt-0">
                     <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="truncate font-semibold text-slate-900">
+                      <span className="dark:text-foreground truncate font-semibold text-slate-900">
                         {f.full_name || "Anonymous"}
-                        {f.sector_name && <span className="font-normal text-slate-500"> · {f.sector_name}</span>}
+                        {f.sector_name && <span className="dark:text-muted-foreground font-normal text-slate-500"> · {f.sector_name}</span>}
                       </span>
-                      <span className={`shrink-0 font-bold ${f.rating === 1 ? "text-red-600" : "text-orange-600"}`}>
+                      <span className={`shrink-0 font-bold ${f.rating === 1 ? "dark:text-red-300 text-red-600" : "dark:text-orange-300 text-orange-600"}`}>
                         {f.rating} ★
                       </span>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">{f.feedback}</p>
-                    <p className="mt-1 text-xs text-slate-400">{formatDate(f.created_at)}</p>
+                    <p className="dark:text-muted-foreground mt-1 line-clamp-2 text-sm text-slate-600">{f.feedback}</p>
+                    <p className="dark:text-muted-foreground mt-1 text-xs text-slate-400">{formatDate(f.created_at)}</p>
                   </li>
                 ))}
               </ul>

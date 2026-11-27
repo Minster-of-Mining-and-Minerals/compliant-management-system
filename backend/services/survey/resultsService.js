@@ -223,7 +223,54 @@ const computeResults = (definition, responses, options = {}) => {
     departmentRatings,
     byDepartment,
     breakdown,
+    dynamicFieldSummaries: computeDynamicFieldSummaries(definition, responses, minSize),
   };
+};
+
+const computeDynamicFieldSummaries = (definition, responses, minSize) => {
+  if (responses.length < minSize) return [];
+  const summaries = [];
+  for (const q of allQuestions(definition)) {
+    if (q.includeInAnalytics === false || q.sensitive) continue;
+    if (["number", "decimal"].includes(q.type)) {
+      const nums = responses
+        .flatMap((r) => r.answers)
+        .filter((a) => a.question_key === q.key)
+        .map((a) => Number(a.value_number ?? a.value_text))
+        .filter((n) => Number.isFinite(n));
+      if (nums.length) {
+        summaries.push({
+          key: q.key,
+          type: q.type,
+          label: q.label,
+          n: nums.length,
+          min: Math.min(...nums),
+          max: Math.max(...nums),
+          sum: round1(nums.reduce((s, x) => s + x, 0)),
+          average: round1(nums.reduce((s, x) => s + x, 0) / nums.length),
+        });
+      }
+    } else if (["yes_no", "checkbox", "dropdown", "searchable_dropdown", "multiple_choice", "multi_select"].includes(q.type)) {
+      const counts = {};
+      for (const r of responses) {
+        for (const a of r.answers) {
+          if (a.question_key !== q.key) continue;
+          const raw = a.value_choice ?? a.value_text;
+          if (!raw) continue;
+          if (raw.startsWith("[")) {
+            try {
+              const arr = JSON.parse(raw);
+              for (const item of arr) counts[item] = (counts[item] || 0) + 1;
+            } catch { /* ignore */ }
+          } else {
+            counts[raw] = (counts[raw] || 0) + 1;
+          }
+        }
+      }
+      summaries.push({ key: q.key, type: q.type, label: q.label, counts });
+    }
+  }
+  return summaries;
 };
 
 module.exports = { computeResults, scoreResponses, suppressGroups };

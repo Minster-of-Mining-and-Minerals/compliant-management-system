@@ -127,7 +127,7 @@ export default function ComplaintTable({ sideActions, userType = "internal" }: C
       accessorKey: "ticketing_code",
       header: "Ticket Code",
       cell: ({ row }) => (
-        <span className="font-medium text-primary">
+        <span className="font-medium text-primary dark:text-foreground">
           {row.getValue("ticketing_code")}
         </span>
       ),
@@ -201,17 +201,17 @@ export default function ComplaintTable({ sideActions, userType = "internal" }: C
       cell: ({ row }) => {
         const c = row.original;
         const isOpen = !["resolved", "closed", "rejected"].includes(c.status);
-        if (!isOpen) return <span className="text-sm text-gray-400">—</span>;
+        if (!isOpen) return <span className="dark:text-muted-foreground text-sm text-gray-400">—</span>;
         const age = daysSince(c.created_at);
         const isOverdue = age >= OVERDUE_AFTER_DAYS;
         return (
           <span
-            className={`inline-flex items-center gap-1 text-xs font-semibold ${isOverdue ? "text-red-600" : "text-gray-500"}`}
+            className={`inline-flex items-center gap-1 text-xs font-semibold ${isOverdue ? "dark:text-red-300 text-red-600" : "dark:text-muted-foreground text-gray-500"}`}
             title={isOverdue ? `Waiting more than ${OVERDUE_AFTER_DAYS} days` : undefined}
           >
             <Clock className="h-3.5 w-3.5" />
             {age === 0 ? "Today" : `${age} day${age === 1 ? "" : "s"}`}
-            {isOverdue && <span className="ml-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] uppercase">Overdue</span>}
+            {isOverdue && <span className="dark:bg-red-950/60 ml-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] uppercase">Overdue</span>}
           </span>
         );
       },
@@ -248,7 +248,7 @@ export default function ComplaintTable({ sideActions, userType = "internal" }: C
       filters={filters}
       filterColumnsPerRow={1}
     >
-      <div role="tablist" aria-label="Filter by status" className="flex gap-1 mb-4 px-1 overflow-x-auto border-b border-gray-200">
+      <div role="tablist" aria-label="Filter by status" className="dark:border-border flex gap-1 mb-4 px-1 overflow-x-auto border-b border-gray-200">
         {STATUS_TABS.map((tab) => {
           const isActive = statusFilter === tab.value;
           return (
@@ -258,7 +258,7 @@ export default function ComplaintTable({ sideActions, userType = "internal" }: C
               role="tab"
               aria-selected={isActive}
               onClick={() => setStatusFilter(tab.value)}
-              className={`whitespace-nowrap px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${isActive ? "border-golden-dark text-golden-dark" : "border-transparent text-gray-500 hover:text-gray-800"}`}
+              className={`whitespace-nowrap px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${isActive ? "border-golden-dark text-golden-dark dark:border-muted-foreground dark:text-foreground" : "dark:text-muted-foreground dark:hover:text-foreground border-transparent text-gray-500 hover:text-gray-800"}`}
             >
               {tab.label}
             </button>

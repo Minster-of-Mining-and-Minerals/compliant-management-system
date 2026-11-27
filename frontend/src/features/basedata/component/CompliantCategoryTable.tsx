@@ -28,7 +28,7 @@ export const getColumns = (onEdit: (category: ComplaintCategory) => void): Colum
         accessorKey: "type",
         header: "Type",
         cell: ({ row }) => (
-            <span className="font-medium text-primary">
+            <span className="font-medium text-primary dark:text-foreground">
                 {row.getValue("type")}
             </span>
         ),
@@ -38,12 +38,12 @@ export const getColumns = (onEdit: (category: ComplaintCategory) => void): Colum
         header: "Category Name",
         cell: ({ row }) => (
             <div className="flex flex-col">
-                <span className="font-medium text-primary">{row.getValue("name")}</span>
+                <span className="font-medium text-primary dark:text-foreground">{row.getValue("name")}</span>
                 {/* Amharic name (or a hint that it's missing, so admins can fill it in) */}
                 {row.original.name_am ? (
                     <span lang="am" className="text-xs text-muted-foreground">{row.original.name_am}</span>
                 ) : (
-                    <span className="text-xs italic text-amber-600">No Amharic name</span>
+                    <span className="dark:text-amber-300 text-xs italic text-amber-600">No Amharic name</span>
                 )}
             </div>
         ),
@@ -87,7 +87,7 @@ export const getColumns = (onEdit: (category: ComplaintCategory) => void): Colum
         cell: ({ row }) => {
             const isActive = row.getValue("is_active") as boolean;
             return (
-                <Badge status={isActive ? "default" : "secondary"}>
+                <Badge status={isActive ? "default" : "secondary"} className={isActive ? "dark:bg-emerald-950/60 dark:text-chart-5" : undefined}>
                     {isActive ? "Active" : "Inactive"}
                 </Badge>
             );
@@ -152,9 +152,9 @@ const StatusToggleButton = ({ category }: { category: ComplaintCategory }) => {
             title={category.is_active ? "Deactivate" : "Activate"}
         >
             {category.is_active ? (
-                <ToggleRight className="h-4 w-4 text-green-500" />
+                <ToggleRight className="dark:text-green-300 h-4 w-4 text-green-500" />
             ) : (
-                <ToggleLeft className="h-4 w-4 text-gray-400" />
+                <ToggleLeft className="dark:text-muted-foreground h-4 w-4 text-gray-400" />
             )}
         </Button>
     );

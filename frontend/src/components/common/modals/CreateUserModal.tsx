@@ -29,7 +29,7 @@ import { Field, focusFirstInvalid } from "@/components/ui/field";
 import { firstError, hasErrors, rules, type FormErrors, serverFieldErrors } from "@/utils/validation";
 
 type UserField = "fullName" | "email" | "phoneNumber" | "roles";
-const labelClass = "block text-sm text-golden-dark font-medium";
+const labelClass = "dark:text-golden-bright block text-sm text-golden-dark font-medium";
 
 interface CreateUserModalProps {
   user_type?: string;
@@ -164,13 +164,13 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
       onClick={handleBackdropClick}
     >
-      <div className="bg-white p-6 rounded-2xl w-full max-w-[700px] shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div className="dark:bg-card bg-white p-6 rounded-2xl w-full max-w-[700px] shadow-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold text-primary">Create User</h2>
           <button
             onClick={handleClose}
-            className="text-primary hover:text-gray-600 transition"
+            className="dark:hover:text-muted-foreground text-primary hover:text-gray-600 transition"
           >
             <XIcon className="w-6 h-6 cursor-pointer" />
           </button>
@@ -187,12 +187,12 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                   value={sectorId} onValueChange={handleSectorChange} disabled={isLoading}
                 >
                   <Field label="Sector" labelClassName={labelClass}>
-                    <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
+                    <SelectTrigger className="dark:bg-card w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
                       <SelectValue placeholder="Select Sector" />
                     </SelectTrigger>
                   </Field>
 
-                  <SelectContent className="text-primary bg-white max-h-64 overflow-y-auto">
+                  <SelectContent className="dark:bg-card text-primary bg-white max-h-64 overflow-y-auto">
                     {sectors.map((s: any) => (
                       <SelectItem
                         key={s.sector_node_id}
@@ -213,12 +213,12 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                 disabled={!sectorId || isLoading}
               >
                 <Field label="Department" labelClassName={labelClass}>
-                  <SelectTrigger className="w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
+                  <SelectTrigger className="dark:bg-card w-full h-12 border border-golden-dark focus:ring focus:ring-golden-dark focus:border-transparent rounded-md transition-all duration-200 outline-none px-4 py-3 text-primary bg-white">
                     <SelectValue placeholder="Select Department" />
                   </SelectTrigger>
                 </Field>
 
-                <SelectContent className="text-primary bg-white max-h-64 overflow-y-auto">
+                <SelectContent className="dark:bg-card text-primary bg-white max-h-64 overflow-y-auto">
                   {departments.map((dept) => (
                     <SelectItem
                       key={dept.sector_node_id}
@@ -282,11 +282,11 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="w-full max-h-28 min-h-12 h-fit border border-golden-dark p-2 rounded-md text-primary bg-white hover:bg-gray-50 focus:outline-none focus:ring-1 focus:ring-golden-dark aria-invalid:border-destructive transition-all duration-200"
+                    className="dark:bg-card dark:hover:bg-accent w-full max-h-28 min-h-12 h-fit border border-golden-dark p-2 rounded-md text-primary bg-white hover:bg-gray-50 focus:outline-none focus:ring-1 focus:ring-golden-dark aria-invalid:border-destructive transition-all duration-200"
                   >
                     <div className="flex flex-wrap items-center gap-2 w-full">
                       {selectedRoles.length === 0 && (
-                        <span className="text-sm w-full justify-between text-gray-400 flex items-center gap-2">
+                        <span className="dark:text-muted-foreground text-sm w-full justify-between text-gray-400 flex items-center gap-2">
                           Select Role
                           <ChevronDown className="h-4 w-4 ml-auto" />
                         </span>
@@ -323,7 +323,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                         );
                       })}
                       {selectedRoles.length > 0 && (
-                        <ChevronDown className="h-4 w-4 ml-auto text-gray-400" />
+                        <ChevronDown className="dark:text-muted-foreground h-4 w-4 ml-auto text-gray-400" />
                       )}
                     </div>
                   </button>
@@ -331,7 +331,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                 </Field>
 
                 <PopoverContent
-                  className="w-[300px] p-2 bg-white"
+                  className="dark:bg-card w-[300px] p-2 bg-white"
                   align="start"
                 >
                   <div className="max-h-64 overflow-y-auto">
@@ -353,7 +353,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                     {roles.filter(
                       (r: any) => !selectedRoles.includes(r.role_id)
                     ).length === 0 && (
-                        <div className="px-3 py-2 text-sm text-gray-400 text-center">
+                        <div className="dark:text-muted-foreground px-3 py-2 text-sm text-gray-400 text-center">
                           All roles selected
                         </div>
                       )}

@@ -86,13 +86,13 @@ export function DataTable<TData, TValue>({
 					{table.getHeaderGroups().map((headerGroup) => (
 						<TableRow
 							key={headerGroup.id}
-							className="bg-primary rounded-md hover:bg-primary/90 overflow-clip"
+							className="bg-primary rounded-md hover:bg-primary/90 overflow-clip dark:bg-muted dark:hover:bg-muted"
 						>
 							{headerGroup.headers.map((header) => {
 								return (
 									<TableHead
 										key={header.id}
-										className="text-primary-foreground font-bold first:rounded-l-md last:rounded-r-md py-5"
+										className="text-primary-foreground font-bold dark:text-foreground first:rounded-l-md last:rounded-r-md py-5"
 									>
 										{header.isPlaceholder
 											? null
@@ -114,7 +114,7 @@ export function DataTable<TData, TValue>({
 								data-state={row.getIsSelected() ? "selected" : undefined}
 								className={`
                                            bg-white shadow-sm transition-shadow duration-200
-                                            even:bg-[#F7F9FF]
+                                            even:bg-[#F7F9FF] dark:bg-card dark:even:bg-muted/70 dark:hover:bg-accent/70 dark:data-[state=selected]:bg-accent
                                             ${i === 0
 										? "first:rounded-t-lg"
 										: "rounded-lg"

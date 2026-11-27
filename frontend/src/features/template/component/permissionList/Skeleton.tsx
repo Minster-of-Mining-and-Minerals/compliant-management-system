@@ -2,7 +2,7 @@ import React from "react";
 
 export const Skeleton: React.FC<{ className?: string }> = ({
   className = "",
-}) => <div className={`bg-gray-200 animate-pulse rounded ${className}`} />;
+}) => <div className={`dark:bg-accent bg-gray-200 animate-pulse rounded ${className}`} />;
 
 export const PermissionSkeleton: React.FC = () => (
   <div className="space-y-4">
@@ -10,7 +10,7 @@ export const PermissionSkeleton: React.FC = () => (
       {[...Array(3)].map((_, i) => (
         <div
           key={i}
-          className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm"
+          className="dark:bg-card dark:border-border bg-white border border-gray-200 rounded-lg p-6 shadow-sm"
         >
           <Skeleton className="h-8 w-20 mb-2" />
           <Skeleton className="h-6 w-12" />
@@ -20,9 +20,9 @@ export const PermissionSkeleton: React.FC = () => (
     {[...Array(3)].map((_, i) => (
       <div
         key={i}
-        className="border border-gray-200 rounded-lg overflow-hidden"
+        className="dark:border-border border border-gray-200 rounded-lg overflow-hidden"
       >
-        <div className="p-4 bg-gray-50">
+        <div className="dark:bg-muted p-4 bg-gray-50">
           <Skeleton className="h-6 w-32 mb-2" />
           <Skeleton className="h-4 w-48" />
         </div>

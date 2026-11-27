@@ -17,10 +17,10 @@ function Dashboard() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-primary">Dashboard</h1>
-          <p className="text-sm text-slate-500">{PERIOD_LABELS[filters.period]}</p>
+          <p className="dark:text-muted-foreground text-sm text-slate-500">{PERIOD_LABELS[filters.period]}</p>
         </div>
         <Tabs value={filters.tab} onValueChange={(v) => setFilters({ tab: v as "complaint" | "feedback" })}>
-          <TabsList className="grid w-full grid-cols-2 rounded-lg bg-slate-100 p-1 sm:w-auto">
+          <TabsList className="dark:bg-muted grid w-full grid-cols-2 rounded-lg bg-slate-100 p-1 sm:w-auto">
             <TabsTrigger value="complaint" className="flex items-center gap-2 px-4 py-2">
               <MessageSquareWarning className="h-4 w-4" />
               Complaints

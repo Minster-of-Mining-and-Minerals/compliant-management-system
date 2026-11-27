@@ -37,8 +37,8 @@ interface EditUserModalProps {
   onClose: () => void;
 }
 
-const labelClass = "text-sm font-semibold text-slate-700";
-const fieldClass = "h-11 w-full border-slate-300 bg-white text-slate-900";
+const labelClass = "dark:text-foreground text-sm font-semibold text-slate-700";
+const fieldClass = "dark:border-border dark:bg-card dark:text-foreground h-11 w-full border-slate-300 bg-white text-slate-900";
 
 type FormState = {
   fullName: string;
@@ -217,7 +217,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
                         <SelectValue placeholder="Select sector" />
                       </SelectTrigger>
                     </Field>
-                    <SelectContent className="max-h-64 bg-white">
+                    <SelectContent className="dark:bg-card max-h-64 bg-white">
                       {sectors.map((s: any) => (
                         <SelectItem key={s.sector_node_id} value={s.sector_node_id}>{s.name}</SelectItem>
                       ))}
@@ -235,7 +235,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
                         <SelectValue placeholder={departments.length ? "Select department" : "No departments"} />
                       </SelectTrigger>
                     </Field>
-                    <SelectContent className="max-h-64 bg-white">
+                    <SelectContent className="dark:bg-card max-h-64 bg-white">
                       {departments.map((d: any) => (
                         <SelectItem key={d.sector_node_id} value={d.sector_node_id}>{d.name}</SelectItem>
                       ))}
@@ -252,9 +252,9 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="flex min-h-11 w-full flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white p-2 text-left hover:bg-slate-50 aria-invalid:border-destructive"
+                    className="dark:border-border dark:bg-card dark:hover:bg-accent flex min-h-11 w-full flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white p-2 text-left hover:bg-slate-50 aria-invalid:border-destructive"
                   >
-                    {form.roleIds.length === 0 && <span className="text-sm text-slate-400">Select roles</span>}
+                    {form.roleIds.length === 0 && <span className="dark:text-muted-foreground text-sm text-slate-400">Select roles</span>}
                     {form.roleIds.map((id) => {
                       const r = roles.find((rr: any) => rr.role_id === id);
                       if (!r) return null;
@@ -276,11 +276,11 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
                         </span>
                       );
                     })}
-                    <ChevronDown className="ml-auto h-4 w-4 text-slate-400" />
+                    <ChevronDown className="dark:text-muted-foreground ml-auto h-4 w-4 text-slate-400" />
                   </button>
                 </PopoverTrigger>
                 </Field>
-                <PopoverContent className="w-[300px] bg-white p-2" align="start">
+                <PopoverContent className="dark:bg-card w-[300px] bg-white p-2" align="start">
                   <div className="max-h-64 overflow-y-auto">
                     {roles.map((r: any) => {
                       const selected = form.roleIds.includes(r.role_id);
@@ -293,7 +293,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
                           }
                           className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-primary hover:bg-primary/10"
                         >
-                          <span className={`flex h-4 w-4 items-center justify-center rounded border ${selected ? "border-primary bg-primary text-white" : "border-slate-300"}`}>
+                          <span className={`flex h-4 w-4 items-center justify-center rounded border ${selected ? "border-primary bg-primary text-primary-foreground" : "dark:border-border border-slate-300"}`}>
                             {selected && <Check className="h-3 w-3" />}
                           </span>
                           <span className="truncate">{r.name}</span>
@@ -306,10 +306,10 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
             </div>
 
             {/* Status */}
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 md:col-span-2">
+            <div className="dark:border-border dark:bg-muted flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 md:col-span-2">
               <div>
-                <p className="text-sm font-semibold text-slate-800">Active account</p>
-                <p className="text-xs text-slate-500">Inactive users cannot sign in.</p>
+                <p className="dark:text-foreground text-sm font-semibold text-slate-800">Active account</p>
+                <p className="dark:text-muted-foreground text-xs text-slate-500">Inactive users cannot sign in.</p>
               </div>
               <button
                 type="button"
@@ -317,10 +317,10 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ userId, userType, 
                 aria-checked={form.isActive}
                 aria-label="Active account"
                 onClick={() => set("isActive", !form.isActive)}
-                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${form.isActive ? "bg-primary" : "bg-slate-300"}`}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${form.isActive ? "bg-primary" : "dark:bg-accent bg-slate-300"}`}
               >
                 <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${form.isActive ? "translate-x-[22px]" : "translate-x-0.5"}`}
+                  className={`dark:bg-card absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${form.isActive ? "translate-x-[22px]" : "translate-x-0.5"}`}
                 />
               </button>
             </div>

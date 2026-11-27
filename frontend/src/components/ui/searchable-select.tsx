@@ -2,6 +2,11 @@ import React from 'react'
 import ReactSelect from 'react-select'
 import { cn } from '@/lib/utils'
 
+const primary = 'hsl(var(--primary))'
+const primaryForeground = 'hsl(var(--primary-foreground))'
+const destructive = 'hsl(var(--destructive))'
+const mutedForeground = 'hsl(var(--muted-foreground))'
+
 export interface SelectOption {
   value: string
   label: string
@@ -66,56 +71,73 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         blurInputOnSelect={true}
         menuPosition="absolute"
         onBlur={onBlur}
+        theme={(theme) => ({
+          ...theme,
+          colors: {
+            ...theme.colors,
+            neutral0: 'hsl(var(--popover))',
+            neutral5: 'hsl(var(--muted))',
+            neutral10: 'hsl(var(--muted))',
+            neutral20: 'hsl(var(--input))',
+            neutral30: mutedForeground,
+            neutral40: mutedForeground,
+            neutral50: mutedForeground,
+            neutral60: mutedForeground,
+            neutral80: 'hsl(var(--foreground))',
+          },
+        })}
         styles={{
-          control: (provided, state) => ({
-            ...provided,
-            minHeight: '36px',
-            border: state.isFocused
-              ? '1px solid #073A55'
-              : error
-                ? '1px solid #dc2626'
-                : '1px solid #d1d5db',
-            borderRadius: '6px',
-            boxShadow: state.isFocused
-              ? '0 0 0 1px #073A55'
-              : error
-                ? '0 0 0 1px #dc2626'
-                : 'none',
-            '&:hover': {
-              border: '1px solid #073A55',
-            },
-          }),
+          control: (provided, state) => {
+            const borderColor = error ? destructive : state.isFocused ? primary : 'hsl(var(--input))'
+            return {
+              ...provided,
+              minHeight: '36px',
+              backgroundColor: state.isDisabled ? 'hsl(var(--muted))' : 'hsl(var(--card))',
+              borderColor,
+              borderRadius: '6px',
+              boxShadow: state.isFocused || error ? `0 0 0 1px ${borderColor}` : 'none',
+              '&:hover': {
+                borderColor: error ? destructive : state.isDisabled ? borderColor : primary,
+              },
+            }
+          },
           option: (provided, state) => ({
             ...provided,
             backgroundColor: state.isSelected
-              ? '#073A55'
+              ? primary
               : state.isFocused
-                ? '#f3f4f6'
+                ? 'hsl(var(--accent))'
                 : 'transparent',
-            color: state.isSelected ? 'white' : '#374151',
+            color: state.isSelected
+              ? primaryForeground
+              : state.isDisabled ? mutedForeground : 'hsl(var(--popover-foreground))',
+            ':active': {
+              backgroundColor: state.isSelected ? primary : 'hsl(var(--accent))',
+            },
             '&:hover': {
-              backgroundColor: state.isSelected ? '#073A55' : '#f3f4f6',
+              backgroundColor: state.isSelected ? primary : 'hsl(var(--accent))',
             },
           }),
           menu: (provided) => ({
             ...provided,
+            color: 'hsl(var(--popover-foreground))',
+            border: '1px solid hsl(var(--border))',
             zIndex: 99999,
           }),
           multiValue: (provided) => ({
             ...provided,
-            backgroundColor: '#073A55',
-            color: 'white',
+            backgroundColor: primary,
           }),
           multiValueLabel: (provided) => ({
             ...provided,
-            color: 'white',
+            color: primaryForeground,
           }),
           multiValueRemove: (provided) => ({
             ...provided,
-            color: 'white',
+            color: primaryForeground,
             '&:hover': {
-              backgroundColor: '#dc2626',
-              color: 'white',
+              backgroundColor: destructive,
+              color: 'hsl(var(--destructive-foreground))',
             },
           }),
         }}
@@ -132,11 +154,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             return (
               <div className="flex items-center space-x-2">
                 {option.data?.icon && (
-                  <span className="text-gray-400">{option.data.icon}</span>
+                  <span className="opacity-75">{option.data.icon}</span>
                 )}
                 <span>{option.label}</span>
                 {option.data?.description && (
-                  <span className="text-xs text-gray-500 ml-auto">
+                  <span className="ml-auto text-xs opacity-75">
                     {option.data.description}
                   </span>
                 )}

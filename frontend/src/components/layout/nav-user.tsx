@@ -149,7 +149,7 @@ export function SidebarUserCard() {
             {avatar("h-11 w-11")}
             <span className="min-w-0 flex-1 leading-snug">
               <span className="block truncate text-sm font-bold" title={name}>{name}</span>
-              <span className="block truncate text-xs text-slate-400" title={email}>{email}</span>
+              <span className="dark:text-muted-foreground block truncate text-xs text-slate-400" title={email}>{email}</span>
             </span>
           </button>
           <button
@@ -157,7 +157,7 @@ export function SidebarUserCard() {
             onClick={() => setConfirmLogout(true)}
             aria-label="Log out"
             title="Log out"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
+            className="dark:focus-visible:ring-red-400/40 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
           >
             <LogOut className="h-[18px] w-[18px]" />
           </button>
@@ -185,7 +185,7 @@ export function SidebarUserCard() {
             <User className="mr-2 h-4 w-4" />
             Profile
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setConfirmLogout(true)} className="text-red-600 focus:text-red-600">
+          <DropdownMenuItem onSelect={() => setConfirmLogout(true)} className="dark:text-red-300 dark:focus:text-red-300 text-red-600 focus:text-red-600">
             <LogOut className="mr-2 h-4 w-4" />
             Log out
           </DropdownMenuItem>

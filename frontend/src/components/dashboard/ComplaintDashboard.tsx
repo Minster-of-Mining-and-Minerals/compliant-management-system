@@ -109,7 +109,7 @@ export default function ComplaintDashboard({ filters, setFilters }: Props) {
               feedback?.kpis.avg_rating == null ? "—" : (
                 <>
                   {feedback.kpis.avg_rating}
-                  <span className="text-base font-medium text-slate-500"> / 5</span>
+                  <span className="dark:text-muted-foreground text-base font-medium text-slate-500"> / 5</span>
                 </>
               )
             }
@@ -128,8 +128,8 @@ export default function ComplaintDashboard({ filters, setFilters }: Props) {
             <TrendChart
               data={data.trend}
               series={[
-                { key: "received", label: "Received", color: "#073A55" },
-                { key: "resolved", label: "Resolved", color: "#16A34A" },
+                { key: "received", label: "Received", color: "var(--dashboard-received)" },
+                { key: "resolved", label: "Resolved", color: "var(--dashboard-resolved)" },
               ]}
             />
           </Panel>
@@ -138,15 +138,15 @@ export default function ComplaintDashboard({ filters, setFilters }: Props) {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Panel title="Sectors — open complaints" subtitle="Most open first · click a sector to filter">
-            <BarList items={sectorItems} barClass="bg-amber-400" />
+            <BarList items={sectorItems} barClass="bg-amber-400 dark:bg-primary" />
           </Panel>
           <Panel title="Status of complaints" subtitle={`${formatNumber(k.total)} received in period`}>
             <StatusSplit
               total={k.total}
               segments={[
-                { label: "Open", value: k.open, dotClass: "bg-amber-400" },
-                { label: "Resolved", value: k.resolved, dotClass: "bg-green-500" },
-                { label: "Rejected", value: k.rejected, dotClass: "bg-red-500" },
+                { label: "Open", value: k.open, dotClass: "bg-amber-400 dark:bg-primary" },
+                { label: "Resolved", value: k.resolved, dotClass: "bg-green-500 dark:bg-chart-5" },
+                { label: "Rejected", value: k.rejected, dotClass: "bg-red-500 dark:bg-destructive" },
               ]}
             />
           </Panel>

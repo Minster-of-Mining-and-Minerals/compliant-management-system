@@ -39,22 +39,22 @@ export default function CompliantHistoryLog({ logs, onClose }: LogsPreviewProps)
     const getStatusColor = (status: string) => {
         switch (status?.toLowerCase()) {
             case "resolved":
-                return "bg-green-100 text-green-800 border-green-200";
+                return "dark:bg-green-950/60 dark:text-green-300 dark:border-green-400/40 bg-green-100 text-green-800 border-green-200";
             case "in progress":
-                return "bg-blue-100 text-blue-800 border-blue-200";
+                return "dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-400/40 bg-blue-100 text-blue-800 border-blue-200";
             case "pending":
-                return "bg-yellow-100 text-yellow-800 border-yellow-200";
+                return "dark:bg-yellow-950/60 dark:text-yellow-300 dark:border-yellow-400/40 bg-yellow-100 text-yellow-800 border-yellow-200";
             case "escalated":
-                return "bg-purple-100 text-purple-800 border-purple-200";
+                return "dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-400/40 bg-purple-100 text-purple-800 border-purple-200";
             default:
-                return "bg-gray-100 text-gray-800 border-gray-200";
+                return "dark:bg-muted dark:text-foreground dark:border-border bg-gray-100 text-gray-800 border-gray-200";
         }
     };
 
     const getActionColor = (log: IssueHistoryLog) => {
-        if (log.resolution) return "bg-green-50 border-green-200";
-        if (log.escalation) return "bg-purple-50 border-purple-200";
-        return "bg-gray-50 border-gray-200";
+        if (log.resolution) return "dark:bg-green-950/60 dark:border-green-400/40 bg-green-50 border-green-200";
+        if (log.escalation) return "dark:bg-purple-950/60 dark:border-purple-400/40 bg-purple-50 border-purple-200";
+        return "dark:bg-muted dark:border-border bg-gray-50 border-gray-200";
     };
 
     return (
@@ -63,11 +63,11 @@ export default function CompliantHistoryLog({ logs, onClose }: LogsPreviewProps)
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 100 }}
             transition={{ duration: 0.35, ease: "easeInOut" }}
-            className="absolute rounded-xl top-0 right-0 w-full lg:w-[360px] bg-white border-l border-[#D5E3EC] h-full flex flex-col gap-3 shadow-lg overflow-y-auto"
+            className="dark:bg-card dark:border-border absolute rounded-xl top-0 right-0 w-full lg:w-[360px] bg-white border-l border-[#D5E3EC] h-full flex flex-col gap-3 shadow-lg overflow-y-auto"
         >
-            <div className="p-6 relative border-b border-[#D5E3EC] bg-gradient-to-r from-golden-dark50 to-golden-dark80">
+            <div className="dark:border-border p-6 relative border-b border-[#D5E3EC] bg-gradient-to-r from-golden-dark50 to-golden-dark80 dark:bg-popover dark:bg-none">
                 <h2 className="text-xl font-bold text-white">Complaint Timeline</h2>
-                <p className="text-white text-sm mt-1">View the timeline of the complaint</p>
+                <p className="text-white dark:text-muted-foreground text-sm mt-1">View the timeline of the complaint</p>
                 <div className="absolute top-5 right-5">
                     {onClose && (
                         <button
@@ -91,7 +91,7 @@ export default function CompliantHistoryLog({ logs, onClose }: LogsPreviewProps)
                             {/* Timeline number */}
                             <div className="relative w-6 h-6 ">
                                 <div
-                                    className={`w-6 h-6 bg-golden-dark text-white absolute text-xs top-0 -left-2 rounded-full border-2 border-white flex items-center justify-center z-10 font-semibold `}
+                                    className={`dark:border-border w-6 h-6 bg-golden-dark text-white dark:bg-accent dark:text-foreground absolute text-xs top-0 -left-2 rounded-full border-2 border-white flex items-center justify-center z-10 font-semibold `}
                                 >
                                     {index + 1}
                                 </div>
@@ -104,7 +104,7 @@ export default function CompliantHistoryLog({ logs, onClose }: LogsPreviewProps)
                                 )}`}
                             >
                                 <div className="flex justify-between items-center mb-1">
-                                    <span className="font-medium text-gray-700">
+                                    <span className="dark:text-foreground font-medium text-gray-700">
                                         {log.user?.full_name || "System"}
                                     </span> 
                                     <span
@@ -118,10 +118,10 @@ export default function CompliantHistoryLog({ logs, onClose }: LogsPreviewProps)
 
                                 {/* Action description */}
                                 <div className="flex justify-between items-center">
-                                    <p className="capitalize mb-1 text-gray-800">{log.action}</p>
+                                    <p className="dark:text-foreground capitalize mb-1 text-gray-800">{log.action}</p>
 
                                     {log.escalation && (
-                                        <div className="flex items-center gap-1 text-purple-700 bg-purple-50 p-1 rounded border border-purple-100 text-[11px]">
+                                        <div className="dark:text-purple-300 dark:bg-purple-950/60 dark:border-purple-400/40 flex items-center gap-1 text-purple-700 bg-purple-50 p-1 rounded border border-purple-100 text-[11px]">
                                             <span className="font-medium">
                                                 {log.escalation.fromTierNode.name}
                                             </span>
@@ -135,7 +135,7 @@ export default function CompliantHistoryLog({ logs, onClose }: LogsPreviewProps)
 
 
                                 {/* Timestamp */}
-                                <div className="flex items-center gap-1 text-[10px] text-gray-500 mt-1">
+                                <div className="dark:text-muted-foreground flex items-center gap-1 text-[10px] text-gray-500 mt-1">
                                     <Clock className="w-3 h-3" />
                                     {formatDateTime(log.created_at)}
                                 </div>
@@ -146,7 +146,7 @@ export default function CompliantHistoryLog({ logs, onClose }: LogsPreviewProps)
             </div>
 
             {logs.length === 0 && (
-                <div className="text-center py-6 text-gray-500 text-sm">
+                <div className="dark:text-muted-foreground text-center py-6 text-gray-500 text-sm">
                     <Clock className="w-10 h-10 mx-auto mb-1 text-gray-300" />
                     <p>No history available</p>
                 </div>

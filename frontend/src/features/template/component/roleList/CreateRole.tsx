@@ -213,11 +213,11 @@ export default function CreateRole() {
   const getSelectionStatusClass = useCallback((status: string) => {
     switch (status) {
       case "all":
-        return "bg-green-100 text-green-800 border-green-200";
+        return "dark:bg-green-950/60 dark:text-green-300 dark:border-green-400/40 bg-green-100 text-green-800 border-green-200";
       case "some":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
+        return "dark:bg-yellow-950/60 dark:text-yellow-300 dark:border-yellow-400/40 bg-yellow-100 text-yellow-800 border-yellow-200";
       default:
-        return "bg-gray-100 text-gray-600 border-gray-200";
+        return "dark:bg-muted dark:text-muted-foreground dark:border-border bg-gray-100 text-gray-600 border-gray-200";
     }
   }, []);
 
@@ -310,7 +310,7 @@ export default function CreateRole() {
   }
 
   return (
-    <div className="w-full flex items-center justify-center bg-white rounded-lg p-4">
+    <div className="dark:bg-card w-full flex items-center justify-center bg-white rounded-lg p-4">
       <div className="w-full" onClick={(e) => e.stopPropagation()}>
         <CreateRoleHeader isEditMode={isEditMode} />
 

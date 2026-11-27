@@ -22,7 +22,7 @@ const getColumns = (onEdit: (user: User) => void): ColumnDef<User>[] => [
         accessorKey: "full_name",
         header: "Full Name",
         cell: ({ row }) => (
-            <span className="font-medium text-primary">
+            <span className="font-medium text-primary dark:text-foreground">
                 {row.getValue("full_name")}
             </span>
         ),

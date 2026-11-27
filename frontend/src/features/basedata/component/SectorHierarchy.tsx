@@ -91,7 +91,7 @@ const CustomNode: React.FC<CustomNodeProps> = ({
           <foreignObject x={-12} y={-12} width={24} height={24}>
             <button
               onClick={toggleNode}
-              className="w-6 h-6 rounded-full bg-primary text-white font-bold flex items-center justify-center shadow ring-2 ring-white cursor-pointer text-sm"
+              className="dark:ring-border w-6 h-6 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center shadow ring-2 ring-white cursor-pointer text-sm"
               aria-label={isCollapsed ? "Expand node" : "Collapse node"}
             >
               {isCollapsed ? "+" : "−"}
@@ -102,31 +102,31 @@ const CustomNode: React.FC<CustomNodeProps> = ({
 
       {/* Node Card (option B: navy header) */}
       <foreignObject x={-CARD_W / 2} y={-CARD_H / 2} width={CARD_W} height={CARD_H}>
-        <div className="w-full h-full flex flex-col overflow-hidden rounded-[14px] border border-slate-300 bg-white shadow-md">
+        <div className="dark:border-border dark:bg-card w-full h-full flex flex-col overflow-hidden rounded-[14px] border border-slate-300 bg-white shadow-md">
           {/* Header: level + status */}
           <div
-            className={`flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white ${depth === 0 ? "bg-primary" : "bg-[#0B4F72]"}`}
+            className={`flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white dark:bg-muted dark:text-foreground ${depth === 0 ? "bg-primary" : "bg-[#0B4F72]"}`}
           >
             <span>{depthLabel(depth)} · LEVEL {depth + 1}</span>
-            <span className={`inline-flex items-center gap-1.5 ${isActive ? "text-green-200" : "text-red-200"}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-green-400" : "bg-red-400"}`} />
+            <span className={`inline-flex items-center gap-1.5 ${isActive ? "text-green-200 dark:text-chart-5" : "text-red-200 dark:text-destructive"}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-green-400 dark:bg-chart-5" : "bg-red-400 dark:bg-destructive"}`} />
               {isActive ? "Active" : "Inactive"}
             </span>
           </div>
 
           {/* Body: English + Amharic names */}
           <div className="flex-1 min-w-0 px-3 pt-2.5">
-            <p className="truncate text-[15px] font-bold text-slate-900" title={nodeDatum.name}>
+            <p className="dark:text-foreground truncate text-[15px] font-bold text-slate-900" title={nodeDatum.name}>
               {nodeDatum.name}
             </p>
             {name_am ? (
-              <p lang="am" className="truncate text-[13px] font-medium text-golden-deep" title={name_am}>
+              <p lang="am" className="dark:text-golden-bright truncate text-[13px] font-medium text-golden-deep" title={name_am}>
                 {name_am}
               </p>
             ) : (
-              <p className="text-xs italic text-amber-700">No Amharic name — add one</p>
+              <p className="dark:text-amber-300 text-xs italic text-amber-700">No Amharic name — add one</p>
             )}
-            <p className="mt-1.5 truncate text-xs text-slate-600" title={meta}>{meta}</p>
+            <p className="dark:text-muted-foreground mt-1.5 truncate text-xs text-slate-600" title={meta}>{meta}</p>
           </div>
 
           {/* Actions */}
@@ -134,7 +134,7 @@ const CustomNode: React.FC<CustomNodeProps> = ({
             <button
               type="button"
               onClick={run(onDetails)}
-              className="h-[30px] flex-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-primary hover:bg-slate-50"
+              className="dark:border-border dark:bg-card dark:hover:bg-accent h-[30px] flex-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-primary hover:bg-slate-50"
             >
               Details
             </button>
@@ -143,7 +143,7 @@ const CustomNode: React.FC<CustomNodeProps> = ({
                 <button
                   type="button"
                   onClick={run(onEdit)}
-                  className="h-[30px] flex-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-primary hover:bg-slate-50"
+                  className="dark:border-border dark:bg-card dark:hover:bg-accent h-[30px] flex-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-primary hover:bg-slate-50"
                 >
                   Edit
                 </button>
@@ -278,10 +278,10 @@ const HierarchyD3Tree: React.FC<HierarchyD3TreeProps> = ({
     return (
       <div className="flex items-center justify-center py-12 min-h-[400px]">
         <div className="text-center">
-          <p className="text-gray-500 text-lg font-medium">
+          <p className="dark:text-muted-foreground text-gray-500 text-lg font-medium">
             No hierarchy nodes found
           </p>
-          <p className="text-gray-400 text-sm mt-2">
+          <p className="dark:text-muted-foreground text-gray-400 text-sm mt-2">
             Create a hierarchy node to get started.
           </p>
         </div>
@@ -295,17 +295,17 @@ const HierarchyD3Tree: React.FC<HierarchyD3TreeProps> = ({
       <div className="w-full space-y-4">
         <div
           ref={containerRef}
-          className="w-full h-full min-h-[600px] bg-[#F9FBFC] rounded-lg border border-gray-200 overflow-hidden"
+          className="dark:bg-card dark:border-border w-full h-full min-h-[600px] bg-[#F9FBFC] rounded-lg border border-gray-200 overflow-hidden"
           style={{ position: "relative" }}
         >
           {/* Root Node Selector - Only shown when multiple root nodes exist */}
           {rootOptions.length > 1 && (
             <div className="w-[350px] rounded-lg p-4">
-              <Label className="text-slate-700 text-sm font-medium">
+              <Label className="dark:text-foreground text-slate-700 text-sm font-medium">
                 Select Root Node
               </Label>
               <Select value={selectedRootId} onValueChange={setSelectedRootId}>
-                <SelectTrigger className="w-full h-10 border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none">
+                <SelectTrigger className="dark:border-border w-full h-10 border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none">
                   <SelectValue placeholder="Select a root node to display" />
                 </SelectTrigger>
                 <SelectContent>
@@ -360,8 +360,8 @@ const HierarchyD3Tree: React.FC<HierarchyD3TreeProps> = ({
                 />
               </div>
               {/* Controls Info Panel */}
-              <div className="absolute top-4 right-4 bg-white rounded-lg shadow-lg p-2 border border-gray-200">
-                <div className="text-xs text-gray-600 space-y-1">
+              <div className="dark:bg-card dark:border-border absolute top-4 right-4 bg-white rounded-lg shadow-lg p-2 border border-gray-200">
+                <div className="dark:text-muted-foreground text-xs text-gray-600 space-y-1">
                   <p className="font-semibold text-primary mb-2">Controls:</p>
                   <p>• Scroll to zoom</p>
                   <p>• Drag to pan</p>
@@ -373,10 +373,10 @@ const HierarchyD3Tree: React.FC<HierarchyD3TreeProps> = ({
             // No Root Selected State
             <div className="flex items-center justify-center py-12 min-h-[400px]">
               <div className="text-center">
-                <p className="text-gray-500 text-lg font-medium">
+                <p className="dark:text-muted-foreground text-gray-500 text-lg font-medium">
                   No root node selected
                 </p>
-                <p className="text-gray-400 text-sm mt-2">
+                <p className="dark:text-muted-foreground text-gray-400 text-sm mt-2">
                   Please select a root node from the dropdown above.
                 </p>
               </div>

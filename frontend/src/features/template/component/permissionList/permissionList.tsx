@@ -178,7 +178,7 @@ export default function PermissionList() {
   }
 
   return (
-    <div className="w-full flex items-center justify-center bg-white rounded-lg">
+    <div className="dark:bg-card w-full flex items-center justify-center bg-white rounded-lg">
       <div className="w-full">
         <PermissionHeader />
 
@@ -188,14 +188,14 @@ export default function PermissionList() {
         </div>
 
         {/* Permissions Accordion */}
-        <div className="w-full bg-white border border-gray-200 rounded-lg shadow">
+        <div className="dark:bg-card dark:border-border w-full bg-white border border-gray-200 rounded-lg shadow">
           <div className="p-6 border-b">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-bold text-primary">
                   Permissions List
                 </h2>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="dark:text-muted-foreground text-sm text-gray-600 mt-1">
                   {permissions.length} total permissions • {stats.active} active
                   • {stats.inactive} inactive
                 </p>
@@ -207,7 +207,7 @@ export default function PermissionList() {
                   placeholder="Search permissions..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full md:w-64 pl-10 h-11 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors text-sm text-gray-700"
+                  className="dark:border-border dark:text-foreground w-full md:w-64 pl-10 h-11 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors text-sm text-gray-700"
                 />
               </div>
             </div>

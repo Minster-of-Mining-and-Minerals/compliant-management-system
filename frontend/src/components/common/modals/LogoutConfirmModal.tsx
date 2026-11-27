@@ -35,7 +35,7 @@ export function LogoutConfirmModal({ open, onOpenChange }: LogoutConfirmModalPro
     <Dialog open={open} onOpenChange={(next) => !isLoggingOut && onOpenChange(next)}>
       <DialogContent className="sm:max-w-sm" showCloseButton={false}>
         <DialogHeader className="items-center text-center sm:text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+          <div className="dark:bg-red-950/60 dark:text-red-300 mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
             <LogOut className="h-5 w-5" />
           </div>
           <DialogTitle className="text-primary">Log out?</DialogTitle>

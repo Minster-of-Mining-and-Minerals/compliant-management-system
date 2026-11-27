@@ -7,8 +7,8 @@
 
 const SYSTEM_TIMEZONE = process.env.SYSTEM_TIMEZONE || "Africa/Addis_Ababa";
 
-/** Groups smaller than this are never shown in results (anonymity). */
-const MIN_GROUP_SIZE = 5;
+/** Minimum group size for showing scores (1 = show immediately from the first response). */
+const MIN_GROUP_SIZE = 1;
 
 /** Every question of a definition, in order. */
 const allQuestions = (definition) =>

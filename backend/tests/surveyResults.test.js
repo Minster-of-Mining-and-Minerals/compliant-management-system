@@ -25,8 +25,8 @@ const response = (rating, { dept = null, gender = "male", channel = "qr" } = {})
 const many = (count, rating, opts) => Array.from({ length: count }, () => response(rating, opts));
 
 describe("survey results", () => {
-  it("returns no scores when the selection has fewer than 5 responses", () => {
-    const result = computeResults(external, many(4, 5));
+  it("returns no scores when the selection has fewer than minGroupSize responses", () => {
+    const result = computeResults(external, many(4, 5), { minGroupSize: 5 });
     assert.equal(result.suppressed, true);
     assert.equal(result.responseCount, 4);
     assert.equal(result.overall, null);
@@ -68,7 +68,7 @@ describe("survey results", () => {
       ...many(8, 4, { dept: "dept-b" }),
       ...many(3, 1, { dept: "dept-c" }),
     ];
-    const result = computeResults(external, responses);
+    const result = computeResults(external, responses, { minGroupSize: 5 });
     const byId = Object.fromEntries(result.byDepartment.map((d) => [d.sectorNodeId, d]));
     assert.equal(byId["dept-c"].hidden, true);
     assert.equal(byId["dept-c"].hiddenReason, "small_group");
@@ -82,7 +82,7 @@ describe("survey results", () => {
   });
 
   it("does not add extra hiding when two or more groups are already hidden", () => {
-    const groups = suppressGroups([{ n: 2 }, { n: 3 }, { n: 10 }, { n: 12 }]);
+    const groups = suppressGroups([{ n: 2 }, { n: 3 }, { n: 10 }, { n: 12 }], 5);
     assert.deepEqual(groups.map((g) => g.hidden), [true, true, false, false]);
   });
 
@@ -92,7 +92,7 @@ describe("survey results", () => {
       ...many(9, 2, { gender: "female" }),
       ...many(2, 3, { gender: "prefer_not" }),
     ];
-    const { breakdown } = computeResults(external, responses, { groupBy: "gender" });
+    const { breakdown } = computeResults(external, responses, { groupBy: "gender", minGroupSize: 5 });
     const byValue = Object.fromEntries(breakdown.groups.map((g) => [g.value, g]));
     assert.equal(byValue.prefer_not.hidden, true);
     assert.equal(byValue.female.hidden, true); // protects prefer_not

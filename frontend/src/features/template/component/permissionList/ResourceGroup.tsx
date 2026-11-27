@@ -28,13 +28,13 @@ export const ResourceGroup: React.FC<ResourceGroupProps> = ({
   };
 
   const getSelectionStatusClass = () => {
-    if (isAllActive) return "bg-green-100 text-green-800 border-green-200";
-    if (isSomeActive) return "bg-yellow-100 text-yellow-800 border-yellow-200";
-    return "bg-gray-100 text-gray-600 border-gray-200";
+    if (isAllActive) return "dark:bg-green-950/60 dark:text-green-300 dark:border-green-400/40 bg-green-100 text-green-800 border-green-200";
+    if (isSomeActive) return "dark:bg-yellow-950/60 dark:text-yellow-300 dark:border-yellow-400/40 bg-yellow-100 text-yellow-800 border-yellow-200";
+    return "dark:bg-muted dark:text-muted-foreground dark:border-border bg-gray-100 text-gray-600 border-gray-200";
   };
 
   return (
-    <div className="border border-gray-200 rounded-lg self-start">
+    <div className="dark:border-border border border-gray-200 rounded-lg self-start">
       {/* Resource Header */}
       <div
         onClick={() => onToggleExpand(group.resource)}
@@ -44,7 +44,7 @@ export const ResourceGroup: React.FC<ResourceGroupProps> = ({
           <button
             type="button"
             onClick={() => onToggleExpand(group.resource)}
-            className="p-1 hover:bg-gray-200 rounded"
+            className="dark:hover:bg-accent p-1 hover:bg-gray-200 rounded"
           >
             {group.isExpanded ? (
               <ChevronDown className="h-5 w-5 text-primary hover:text-primary/90 cursor-pointer" />
@@ -52,7 +52,7 @@ export const ResourceGroup: React.FC<ResourceGroupProps> = ({
               <ChevronRight className="h-5 w-5 text-primary hover:text-primary/90 cursor-pointer" />
             )}
           </button>
-          <div className="p-2 text-primary bg-white rounded-lg shadow-sm">
+          <div className="dark:bg-card p-2 text-primary bg-white rounded-lg shadow-sm">
             {group.icon}
           </div>
           <div>
@@ -83,7 +83,7 @@ export const ResourceGroup: React.FC<ResourceGroupProps> = ({
             transition={{ duration: 0.25 }}
             className="overflow-hidden"
           >
-            <div className="p-4 bg-white rounded-b-lg border-t border-gray-200">
+            <div className="dark:bg-card dark:border-border p-4 bg-white rounded-b-lg border-t border-gray-200">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {group.permissions.map((permission) => (
                   <PermissionItem

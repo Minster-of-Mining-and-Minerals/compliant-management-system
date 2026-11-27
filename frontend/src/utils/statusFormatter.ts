@@ -30,24 +30,24 @@ export const getStatusBadgeClass = (status: string = ""): string => {
 
   switch (normalized) {
     case "pending":
-      return "bg-amber-100 text-amber-800 border-amber-200";
+      return "dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-400/40 bg-amber-100 text-amber-800 border-amber-200";
     case "under_review":
-      return "bg-sky-100 text-sky-800 border-sky-200";
+      return "dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-400/40 bg-sky-100 text-sky-800 border-sky-200";
     case "assigned":
     case "accepted":
-      return "bg-purple-100 text-purple-800 border-purple-200";
+      return "dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-400/40 bg-purple-100 text-purple-800 border-purple-200";
     case "in_progress":
-      return "bg-blue-100 text-blue-800 border-blue-200";
+      return "dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-400/40 bg-blue-100 text-blue-800 border-blue-200";
     case "resolved":
     case "closed":
     case "completed":
-      return "bg-green-100 text-green-800 border-green-200";
+      return "dark:bg-green-950/60 dark:text-green-300 dark:border-green-400/40 bg-green-100 text-green-800 border-green-200";
     case "rejected":
     case "failed":
     case "escalated":
-      return "bg-red-100 text-red-800 border-red-200";
+      return "dark:bg-red-950/60 dark:text-red-300 dark:border-red-400/40 bg-red-100 text-red-800 border-red-200";
     default:
-      return "bg-gray-100 text-gray-700 border-gray-200";
+      return "dark:bg-muted dark:text-foreground dark:border-border bg-gray-100 text-gray-700 border-gray-200";
   }
 };
 

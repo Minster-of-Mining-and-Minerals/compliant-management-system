@@ -45,7 +45,7 @@ export default function PrivateLayout({
     <SidebarProvider>
       {/* Only show sidebar if they have completed first login */}
       {!isFirstLogin && <AppSidebar />}
-      <SidebarInset className="min-w-0 bg-slate-100">
+      <SidebarInset className="min-w-0 bg-slate-100 text-foreground dark:bg-background">
         <Header title={""} />
         <div className="min-w-0 p-3 sm:p-6">
           <RouteGuard>{children}</RouteGuard>

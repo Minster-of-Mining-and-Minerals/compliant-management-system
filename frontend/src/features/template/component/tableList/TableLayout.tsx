@@ -64,7 +64,7 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
   });
 
   return (
-    <div className=" p-6 border rounded-lg w-full bg-white shadow">
+    <div className=" dark:bg-card p-6 border rounded-lg w-full bg-white shadow">
       <div className="space-y-6 w-full">
         {/* Page Header - Single Line Layout */}
         <div className="flex flex-col w-full bg lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -72,12 +72,12 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
           {title && description && (
             <div>
               {title && (
-                <h1 className="text-xl font-semibold text-primary/90">
+                <h1 className="text-xl font-semibold text-primary/90 dark:text-foreground">
                   {title}
                 </h1>
               )}
               {description && (
-                <p className="text-gray-500 text-base">{description}</p>
+                <p className="dark:text-muted-foreground text-gray-500 text-base">{description}</p>
               )}
             </div>
           )}
@@ -106,7 +106,7 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             {/* Search */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="dark:text-muted-foreground absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
                 placeholder="Search..."
                 value={localSearch}
@@ -121,19 +121,19 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
                   setToggleHierarchyNode?.(value === "hierarchy" ? true : false)
                 }
               >
-                <SelectTrigger className="w-40 bg-white text-gray-700 border-gray-300 focus:ring-0">
+                <SelectTrigger className="dark:bg-card dark:text-foreground dark:border-border w-40 bg-white text-gray-700 border-gray-300 focus:ring-0">
                   <SelectValue placeholder="Hierarchy View" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="dark:bg-card bg-white">
                   <SelectItem
                     value="list"
-                    className="text-gray-700 hover:bg-gray-200"
+                    className="dark:text-foreground dark:hover:bg-accent text-gray-700 hover:bg-gray-200"
                   >
                     List View
                   </SelectItem>
                   <SelectItem
                     value="hierarchy"
-                    className="text-gray-700 hover:bg-gray-200"
+                    className="dark:text-foreground dark:hover:bg-accent text-gray-700 hover:bg-gray-200"
                   >
                     Hierarchy View
                   </SelectItem>
@@ -175,7 +175,7 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
         </div>
 
         {/* Main Content */}
-        <div className="bg-white">{children}</div>
+        <div className="dark:bg-card bg-white">{children}</div>
       </div>
     </div>
   );

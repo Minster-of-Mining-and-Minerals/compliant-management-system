@@ -104,7 +104,7 @@ const columns: ColumnDef<Feedback>[] = [
                         variant="ghost"
                         size="icon"
                         onClick={() => handleDelete(row.original.feedback_id)}
-                        className="text-red-500 hover:text-red-700"
+                        className="dark:text-red-300 dark:hover:text-red-300 text-red-500 hover:text-red-700"
                     >
                         <Trash className="h-4 w-4" />
                     </Button>
@@ -283,22 +283,22 @@ export default function FeedbackTable() {
 
     /* Statistics display */
     const StatsDisplay = () => (
-        <div className="mb-4 p-4 bg-gray-50 rounded-md">
+        <div className="dark:bg-muted mb-4 p-4 bg-gray-50 rounded-md">
             <div className="flex flex-wrap gap-4 items-center">
                 <div>
-                    <span className="text-sm text-gray-600">Total Feedbacks: </span>
+                    <span className="dark:text-muted-foreground text-sm text-gray-600">Total Feedbacks: </span>
                     <span className="font-semibold">{statistics.total_count}</span>
                 </div>
                 <div>
-                    <span className="text-sm text-gray-600">Average Rating: </span>
+                    <span className="dark:text-muted-foreground text-sm text-gray-600">Average Rating: </span>
                     <span className="font-semibold">{statistics.average_rating}</span>
                 </div>
                 <div>
-                    <span className="text-sm text-gray-600">Min Rating: </span>
+                    <span className="dark:text-muted-foreground text-sm text-gray-600">Min Rating: </span>
                     <span className="font-semibold">{statistics.min_rating}</span>
                 </div>
                 <div>
-                    <span className="text-sm text-gray-600">Max Rating: </span>
+                    <span className="dark:text-muted-foreground text-sm text-gray-600">Max Rating: </span>
                     <span className="font-semibold">{statistics.max_rating}</span>
                 </div>
             </div>

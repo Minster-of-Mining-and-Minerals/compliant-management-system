@@ -156,10 +156,10 @@ export default function DepartmentAssignmentPreview({
             {/* Departments List */}
             <div className="mb-6">
                 <div className="flex justify-between items-center mb-4">
-                    <h3 className="font-semibold text-golden-dark80 text-lg">
+                    <h3 className="dark:text-golden-bright font-semibold text-golden-dark80 text-lg">
                         Available Departments
                     </h3>
-                    <span className="text-sm text-golden-dark80 bg-golden-light50 px-2 py-1 rounded">
+                    <span className="dark:text-golden-bright text-sm text-golden-dark80 bg-golden-light50 px-2 py-1 rounded">
                         {departments.length} department{departments.length !== 1 ? 's' : ''}
                     </span>
                 </div>
@@ -169,11 +169,11 @@ export default function DepartmentAssignmentPreview({
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                     </div>
                 ) : isErrorById || isErrorAll ? (
-                    <div className="text-center py-8 text-red-500">
+                    <div className="dark:text-red-300 text-center py-8 text-red-500">
                         Failed to load departments
                     </div>
                 ) : departments.length === 0 ? (
-                    <div className="text-center py-8 text-gray-500">
+                    <div className="dark:text-muted-foreground text-center py-8 text-gray-500">
                         No departments available for assignment
                     </div>
                 ) : (
@@ -196,15 +196,15 @@ export default function DepartmentAssignmentPreview({
                                         <div className="flex w-full justify-between items-start mb-3">
                                             <div className="flex-1 w-full ">
                                                 <div className="flex items-center w-full justify-between gap-2">
-                                                    <h4 className="font-semibold text-gray-800">
+                                                    <h4 className="dark:text-foreground font-semibold text-gray-800">
                                                         {department.full_name}
                                                     </h4>
                                                     {isAssigned ? (
-                                                        <span className="inline-block px-2 absolute right-3 top-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">
+                                                        <span className="dark:bg-green-950/60 dark:text-green-300 inline-block px-2 absolute right-3 top-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">
                                                             Assigned
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-block px-2 absolute right-3 top-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">
+                                                        <span className="dark:bg-yellow-950/60 dark:text-yellow-300 inline-block px-2 absolute right-3 top-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">
                                                             Not Assigned
                                                         </span>
                                                     )}
@@ -214,12 +214,12 @@ export default function DepartmentAssignmentPreview({
 
                                         {/* Action Buttons */}
                                         <div className="flex justify-end mt-8 items-end">
-                                            <div className="flex gap-2 border-t flex-col justify-center items-end h-fit border-gray-100">
+                                            <div className="dark:border-border flex gap-2 border-t flex-col justify-center items-end h-fit border-gray-100">
                                                 {isAssigned ? (
                                                     <Button
                                                         onClick={() => handleRemove(department)}
                                                         disabled={isRemoving}
-                                                        className="flex-1 bg-red-100 text-red-700 py-2 px-3 rounded-md text-sm font-medium hover:bg-red-200 transition-colors duration-200 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className="dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-950/60 flex-1 bg-red-100 text-red-700 py-2 px-3 rounded-md text-sm font-medium hover:bg-red-200 transition-colors duration-200 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                                                     >
                                                         {isRemoving ? (
                                                             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
@@ -246,11 +246,10 @@ export default function DepartmentAssignmentPreview({
                                                     <Button
                                                         onClick={() => handleAssign(department)}
                                                         disabled={isAssigning}
-                                                        className="flex-1 text-white py-2 px-3 rounded-md text-sm font-medium transition-colors duration-200 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                        style={{ backgroundColor: '#073A55' }} // system navy
+                                                        className="flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors duration-200 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                                                     >
                                                         {isAssigning ? (
-                                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
                                                         ) : (
                                                             <>
                                                                 <svg

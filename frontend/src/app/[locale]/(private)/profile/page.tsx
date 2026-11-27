@@ -38,8 +38,8 @@ type PasswordFormValues = z.infer<typeof passwordFormSchema>;
 function ReadOnlyField({ label, value }: { label: string; value?: string }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-semibold text-slate-700">{label}</p>
-      <div className="flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-600 truncate">
+      <p className="dark:text-foreground text-sm font-semibold text-slate-700">{label}</p>
+      <div className="dark:border-border dark:bg-muted dark:text-muted-foreground flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-600 truncate">
         {value || "—"}
       </div>
     </div>
@@ -133,13 +133,13 @@ export default function ProfilePage() {
           aria-label="Change profile picture"
           title="Change profile picture"
         >
-          <Avatar className="h-28 w-28 border-[5px] border-white bg-white shadow-lg sm:h-32 sm:w-32">
+          <Avatar className="dark:border-border dark:bg-card h-28 w-28 border-[5px] border-white bg-white shadow-lg sm:h-32 sm:w-32">
             <AvatarImage src={profileImageUrl} className="object-cover" />
-            <AvatarFallback className="bg-[#DCE7EE] text-4xl font-bold text-primary">
+            <AvatarFallback className="dark:bg-accent bg-[#DCE7EE] text-4xl font-bold text-primary">
               {initials}
             </AvatarFallback>
           </Avatar>
-          <span className="absolute bottom-1.5 right-0.5 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-white bg-golden-deep text-white transition-transform group-hover:scale-110">
+          <span className="dark:border-border absolute bottom-1.5 right-0.5 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-white bg-golden-deep text-white transition-transform group-hover:scale-110">
             {isUploadingImage ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -156,31 +156,31 @@ export default function ProfilePage() {
         />
 
         <div className="min-w-0 flex-1 sm:pb-2">
-          <h1 className="truncate text-xl font-bold text-slate-900 sm:text-2xl">
+          <h1 className="dark:text-foreground truncate text-xl font-bold text-slate-900 sm:text-2xl">
             {profile?.full_name}
           </h1>
           <div className="mt-1.5 flex flex-wrap justify-center gap-2 sm:justify-start">
-            <span className="rounded-full bg-[#FBF3DC] px-2.5 py-0.5 text-xs font-semibold text-golden-deep">
+            <span className="dark:bg-card dark:text-golden-bright rounded-full bg-[#FBF3DC] px-2.5 py-0.5 text-xs font-semibold text-golden-deep">
               {profile?.userType?.name || "User"}
             </span>
             {profile?.sectorNode && (
-              <span className="max-w-[16rem] truncate rounded-full bg-[#E2ECF2] px-2.5 py-0.5 text-xs font-semibold text-primary">
+              <span className="dark:bg-card max-w-[16rem] truncate rounded-full bg-[#E2ECF2] px-2.5 py-0.5 text-xs font-semibold text-primary">
                 {profile.sectorNode.name}
               </span>
             )}
           </div>
         </div>
-        <p className="hidden pb-3 text-xs text-slate-500 sm:block">
+        <p className="dark:text-muted-foreground hidden pb-3 text-xs text-slate-500 sm:block">
           Click the photo to change it
         </p>
       </section>
 
       {/* Cards */}
       <section className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="dark:border-border dark:bg-card rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-bold text-primary">Account details</h2>
-            <span className="ml-auto flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="dark:text-muted-foreground ml-auto flex items-center gap-1.5 text-xs text-slate-500">
               <Lock className="h-3.5 w-3.5" />
               Managed by administrator
             </span>
@@ -197,9 +197,9 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="dark:border-border dark:bg-card flex flex-col rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
           <h2 className="text-base font-bold text-primary">Change password</h2>
-          <p className="mt-1 text-sm text-slate-500">At least 6 characters.</p>
+          <p className="dark:text-muted-foreground mt-1 text-sm text-slate-500">At least 6 characters.</p>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="mt-5 flex flex-1 flex-col">
               <div className="space-y-4">
@@ -208,7 +208,7 @@ export default function ProfilePage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="font-semibold text-slate-700">New password</FormLabel>
+                      <FormLabel className="dark:text-foreground font-semibold text-slate-700">New password</FormLabel>
                       <FormControl>
                         <Input type="password" placeholder="••••••••" autoComplete="new-password" {...field} />
                       </FormControl>
@@ -221,7 +221,7 @@ export default function ProfilePage() {
                   name="confirmPassword"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="font-semibold text-slate-700">Confirm new password</FormLabel>
+                      <FormLabel className="dark:text-foreground font-semibold text-slate-700">Confirm new password</FormLabel>
                       <FormControl>
                         <Input type="password" placeholder="••••••••" autoComplete="new-password" {...field} />
                       </FormControl>

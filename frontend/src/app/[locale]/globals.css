@@ -29,6 +29,9 @@
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
+    --dashboard-received: #073a55;
+    --dashboard-resolved: #16a34a;
+    --dashboard-rating: #8a6a0e;
 
     /* Admin sidebar: navy with gold accents (layout A4) */
     --sidebar-primary: 43 74% 66%;
@@ -61,37 +64,47 @@
     --golden-dark-90: 45, 80%, 40%, 90%;    
   }
 
-  /* previous bg */
-  /* --sidebar-background: 0 0% 98%;
-  --sidebar-foreground: 0 0% 3.9%; */
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 201 70% 45%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 201 70% 45%;
-    --sidebar-background: 0 0% 9%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 201 70% 45%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 201 50% 20%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 14.9%;
-    --sidebar-ring: 201 70% 45%;
+  @media screen {
+    .dark {
+      /* Obsidian & Royal Gold */
+      color-scheme: dark;
+      --background: 225.000 11.111% 7.059%;
+      --foreground: 228.000 100.000% 99.020%;
+      --card: 222.857 11.475% 11.961%;
+      --card-foreground: var(--foreground);
+      --popover: 225.000 10.526% 14.902%;
+      --popover-foreground: var(--foreground);
+      --primary: 41.963 86.243% 62.941%;
+      --primary-foreground: 42.857 73.684% 7.451%;
+      --secondary: 225.000 10.526% 14.902%;
+      --secondary-foreground: var(--foreground);
+      --muted: 225.000 9.756% 16.078%;
+      --muted-foreground: 217.895 15.966% 76.667%;
+      --accent: 225.000 8.889% 17.647%;
+      --accent-foreground: var(--foreground);
+      --destructive: 6.279 75.439% 77.647%;
+      --destructive-foreground: 7.500 42.857% 10.980%;
+      --border: 230.000 10.345% 22.745%;
+      --input: 226.154 7.975% 31.961%;
+      --ring: var(--primary);
+      --chart-1: var(--primary);
+      --chart-2: 169.412 39.535% 66.275%;
+      --chart-3: 254.000 50.847% 76.863%;
+      --chart-4: 13.953 64.179% 73.725%;
+      --chart-5: 146.897 34.118% 66.667%;
+      --dashboard-received: hsl(var(--chart-1));
+      --dashboard-resolved: hsl(var(--chart-5));
+      --dashboard-rating: hsl(var(--primary));
+      --sidebar-background: 225.000 18.182% 4.314%;
+      --sidebar-foreground: var(--muted-foreground);
+      --sidebar-primary: var(--primary);
+      --sidebar-primary-foreground: var(--primary-foreground);
+      --sidebar-accent: 40.588 43.590% 15.294%;
+      --sidebar-accent-foreground: var(--foreground);
+      --sidebar-border: 230.000 10.345% 22.745%;
+      --sidebar-ring: var(--primary);
+      --golden-bright: var(--primary);
+    }
   }
 }
 
@@ -105,24 +118,15 @@
   }
 }
 
-/* Success Toast */
-.sonner-toast[data-type="success"] {
-  background: #e6f7ee;
-  color: #0c6b3e;
-  border: 1px solid #a9e5c1;
-  font-weight: 500;
-}
-
-/* Error Toast */
-.sonner-toast[data-type="error"] {
-  background: #fde8e8;
-  color: #b91c1c;
-  border: 1px solid #f5b5b5;
-  font-weight: 500;
-}
-
 /* Printing / Save as PDF (survey results, QR posters): content only, no app chrome */
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html {
+    color-scheme: light !important;
+  }
   [data-slot="sidebar"],
   [data-slot="sidebar-gap"],
   [data-slot="sidebar-container"],
@@ -132,9 +136,11 @@
   body,
   [data-slot="sidebar-inset"] {
     background: #ffffff !important;
+    color: #0f172a !important;
   }
   /* Keep cards and chart rows whole across pages */
   [data-print-keep] {
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

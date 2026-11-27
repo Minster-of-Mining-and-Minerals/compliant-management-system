@@ -208,14 +208,14 @@ export function CreateSectorModal({
             onClick={handleBackdropClick}
         >
             {/* parent_sector_node_id is provided then show the modal with width 500px else hasSelectedParent is true then show the modal with width 1000px else show the modal with width 700px */}
-            <div className={`bg-white p-6 rounded-lg shadow-lg ${parent_sector_node_id ? "w-[400px]" : hasSelectedParent ? "w-[1000px]" : "min-w-[700px]"} max-h-[85vh] overflow-y-auto`}>
+            <div className={`dark:bg-card bg-white p-6 rounded-lg shadow-lg ${parent_sector_node_id ? "w-[400px]" : hasSelectedParent ? "w-[1000px]" : "min-w-[700px]"} max-h-[85vh] overflow-y-auto`}>
                 <div className="flex items-center justify-between mb-6">
                     <h2 className="text-lg font-semibold text-primary">
                         Create Sector
                     </h2>
                     <button
                         onClick={handleClose}
-                        className="text-primary hover:text-gray-600 transition-colors duration-200"
+                        className="dark:hover:text-muted-foreground text-primary hover:text-gray-600 transition-colors duration-200"
                     >
                         <XIcon className="w-6 h-6 cursor-pointer" />
                     </button>
@@ -236,13 +236,13 @@ export function CreateSectorModal({
                         {!parent_sector_node_id && (
                             <div className={`flex flex-col transition-all duration-500 ${isParentSelected ? 'w-1/2' : 'w-full'}`}>
                                 {/* Sector Selection */}
-                                <Label className="block text-sm text-golden-dark font-medium mb-2">
+                                <Label className="dark:text-golden-bright block text-sm text-golden-dark font-medium mb-2">
                                     Select Parent Sector {!isParentSelected && '(required)'}
                                 </Label>
 
                                 <div className=" px-3 rounded-lg">
                                     {isFetchingParents ? (
-                                        <p className="text-sm text-gray-500">Loading sectors...</p>
+                                        <p className="dark:text-muted-foreground text-sm text-gray-500">Loading sectors...</p>
                                     ) : (
                                         <>
                                             {/* Back Button */}
@@ -250,7 +250,7 @@ export function CreateSectorModal({
                                                 <button
                                                     type="button"
                                                     onClick={goBack}
-                                                    className="mb-2 flex items-center hover:bg-gray-100 rounded-md p-2 border-none outline-none shadow-none text-sm"
+                                                    className="dark:hover:bg-accent mb-2 flex items-center hover:bg-gray-100 rounded-md p-2 border-none outline-none shadow-none text-sm"
                                                 >
                                                     <ArrowLeftIcon className="w-4 h-4 mr-2 text-primary" />
                                                     <span className="text-sm text-primary font-medium">
@@ -272,7 +272,7 @@ export function CreateSectorModal({
                                                     type="button"
                                                     className={`block border text-left w-full py-2 px-3 rounded-md mb-2 transition-colors ${selectedParentNode === null
                                                         ? "bg-primary/10 border border-primary text-primary"
-                                                        : "hover:bg-gray-100 border"
+                                                        : "dark:hover:bg-accent hover:bg-gray-100 border"
                                                         }`}
                                                     onClick={() => handleNodeSelect(null)}
                                                 >
@@ -282,7 +282,7 @@ export function CreateSectorModal({
                                                         </span>
                                                         <div>
                                                             <div className="font-medium">Root Sector</div>
-                                                            <div className="text-sm text-gray-600">
+                                                            <div className="dark:text-muted-foreground text-sm text-gray-600">
                                                                 Create at project root level
                                                             </div>
                                                         </div>
@@ -301,9 +301,9 @@ export function CreateSectorModal({
                                                     currentLevelNodes?.map((node: SectorNode) => (
                                                         <div
                                                             key={node.sector_node_id}
-                                                            className={`flex border border-gray-300 rounded-md items-center
+                                                            className={`dark:border-border dark:hover:bg-green-950/60 flex border border-gray-300 rounded-md items-center
                                 hover:bg-green-50  pr-3
-                                ${selectedParentNode === node.sector_node_id ? "bg-green-100 border border-primary text-primary " : ""}`}
+                                ${selectedParentNode === node.sector_node_id ? "dark:bg-green-950/60 bg-green-100 border border-primary text-primary " : ""}`}
                                                         >
                                                             <button
                                                                 type="button"
@@ -319,9 +319,9 @@ export function CreateSectorModal({
                                                                     <div className="flex-1">
                                                                         <div className="font-medium">{node.name}</div>
                                                                         {node.description && (
-                                                                            <div className="text-sm text-gray-600 truncate">{shortenText(node.description, 40)}</div>
+                                                                            <div className="dark:text-muted-foreground text-sm text-gray-600 truncate">{shortenText(node.description, 40)}</div>
                                                                         )}
-                                                                        <div className="text-xs text-gray-500 mt-1">
+                                                                        <div className="dark:text-muted-foreground text-xs text-gray-500 mt-1">
                                                                             {/* Level {node.level} •  */}
                                                                             {node.children?.length || 0} children
                                                                         </div>
@@ -333,7 +333,7 @@ export function CreateSectorModal({
                                                             </button>
                                                             <div className="flex justify-center items-center">
                                                                 {selectedParentNode === node.sector_node_id && (
-                                                                    <CheckCircleIcon className="w-5 h-5 text-green-800 mr-2" />
+                                                                    <CheckCircleIcon className="dark:text-green-300 w-5 h-5 text-green-800 mr-2" />
                                                                 )}
                                                                 {node.children && node.children.length > 0 && (
                                                                     <button
@@ -389,11 +389,11 @@ export function CreateSectorModal({
                                         id="sector-description"
                                         placeholder="Enter sector description"
                                         value={description}
-                                        className="w-full  border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
+                                        className="dark:border-border w-full  border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
                                         onChange={(val) => setDescription(val)}
                                     />
                                     <Label htmlFor="sector-name-am" className="block text-sm text-primary font-medium mt-3 mb-2">
-                                        ስም (አማርኛ) <span className="text-gray-500 font-normal">— optional</span>
+                                        ስም (አማርኛ) <span className="dark:text-muted-foreground text-gray-500 font-normal">— optional</span>
                                     </Label>
                                     <Input
                                         id="sector-name-am"
@@ -410,14 +410,14 @@ export function CreateSectorModal({
                                     />
                                     <FieldMessage id="sector-name-am-message" message={errors.nameAm} className="mt-1.5" />
                                     <Label htmlFor="sector-description-am" className="block text-sm text-primary font-medium mt-3 mb-2">
-                                        መግለጫ (አማርኛ) <span className="text-gray-500 font-normal">— optional</span>
+                                        መግለጫ (አማርኛ) <span className="dark:text-muted-foreground text-gray-500 font-normal">— optional</span>
                                     </Label>
                                     <TextArea
                                         rows={3}
                                         id="sector-description-am"
                                         placeholder="የዘርፉ መግለጫ"
                                         value={descriptionAm}
-                                        className="w-full  border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
+                                        className="dark:border-border w-full  border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
                                         onChange={(val) => setDescriptionAm(val)}
                                     />
                                 </div>
@@ -435,7 +435,7 @@ export function CreateSectorModal({
                                         id="child-sector-name"
                                         placeholder="Enter sector name"
                                         value={name}
-                                        className="w-full h-10 border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
+                                        className="dark:border-border w-full h-10 border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
                                         onChange={(e) => {
                                             setName(e.target.value);
                                             clearError("name");
@@ -445,14 +445,14 @@ export function CreateSectorModal({
                                 </div>
                                 <div className="flex-1 w-full ">
                                     <Label htmlFor="child-sector-name-am" className="block text-sm text-primary font-medium mb-2">
-                                        ስም (አማርኛ) <span className="text-gray-500 font-normal">— optional</span>
+                                        ስም (አማርኛ) <span className="dark:text-muted-foreground text-gray-500 font-normal">— optional</span>
                                     </Label>
                                     <Input
                                         id="child-sector-name-am"
                                         lang="am"
                                         placeholder="የዘርፉ ስም"
                                         value={nameAm}
-                                        className="w-full h-10 border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
+                                        className="dark:border-border w-full h-10 border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none"
                                         aria-invalid={!!errors.nameAm || undefined}
                                         aria-describedby={errors.nameAm ? "child-sector-name-am-message" : undefined}
                                         onChange={(e) => {
@@ -488,7 +488,7 @@ export function CreateSectorModal({
                         <Button
                             type="submit"
                             disabled={isCreatingNode}
-                            className="bg-primary hover:bg-primary/90 text-white"
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground"
                         >
                             {isCreatingNode ? "Creating..." : "Create "}
                         </Button>

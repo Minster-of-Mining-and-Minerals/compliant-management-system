@@ -9,6 +9,7 @@ import { routing } from "@/i18n/routing";
 import { Toaster } from "@/components/ui/sonner";
 import NextTopLoader from "nextjs-toploader";
 import { BreadcrumbProvider } from "@/providers/BreadcrumbProvider";
+import { ThemeProvider } from "@/providers/ThemeProvider";
 import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
 
 const notoSans = Noto_Sans({
@@ -54,16 +55,18 @@ export default async function LocaleLayout({ children, params }: Props) {
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} className={`${notoSans.variable} ${notoEthiopic.variable}`}>
-      <body className="font-sans antialiased text-primary">
+    <html lang={locale} suppressHydrationWarning className={`${notoSans.variable} ${notoEthiopic.variable}`}>
+      <body className="font-sans antialiased text-foreground bg-background">
         <NextTopLoader showSpinner={false} />
 
         <NextIntlClientProvider>
-          <BreadcrumbProvider>
-            <ReduxProvider>{children}</ReduxProvider>
-          </BreadcrumbProvider>
+          <ThemeProvider>
+            <BreadcrumbProvider>
+              <ReduxProvider>{children}</ReduxProvider>
+            </BreadcrumbProvider>
+            <Toaster richColors position="top-right" />
+          </ThemeProvider>
         </NextIntlClientProvider>
-        <Toaster richColors position="top-right" />
       </body>
     </html>
   );

@@ -70,7 +70,7 @@ export default function SectorsTable() {
       accessorKey: "name",
       header: "Name",
       cell: ({ row }) => (
-        <span className="font-semibold text-primary">
+        <span className="font-semibold text-primary dark:text-foreground">
           {row.getValue("name")}
         </span>
       ),
@@ -83,7 +83,7 @@ export default function SectorsTable() {
           <span lang="am">{row.original.name_am}</span>
         ) : (
           // Flag missing translations so admins can fill them in
-          <span className="text-sm italic text-amber-700">No Amharic name — add one</span>
+          <span className="dark:text-amber-300 text-sm italic text-amber-700">No Amharic name — add one</span>
         ),
     },
     {
@@ -123,9 +123,9 @@ export default function SectorsTable() {
         const isActive = row.getValue("is_active") as boolean;
         return (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${isActive ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${isActive ? "dark:bg-green-950/60 dark:text-green-300 bg-green-100 text-green-800" : "dark:bg-muted dark:text-muted-foreground bg-slate-100 text-slate-600"}`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-green-600" : "bg-slate-400"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-green-600" : "dark:bg-accent bg-slate-400"}`} />
             {isActive ? "Active" : "Inactive"}
           </span>
         );

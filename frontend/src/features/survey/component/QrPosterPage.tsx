@@ -23,10 +23,10 @@ export default function QrPosterPage({ surveyId, qrCodeId }: { surveyId: string;
   );
   const link = qr && origin ? `${origin}/am/survey?qr=${qr.code}` : "";
 
-  if (isLoading) return <div className="m-6 h-[600px] animate-pulse rounded-xl bg-white" aria-hidden />;
+  if (isLoading) return <div className="m-6 h-[600px] animate-pulse rounded-xl bg-white dark:bg-muted" aria-hidden />;
   if (!qr || !qr.is_active) {
     return (
-      <div className="m-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-6">
+      <div className="m-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-6 dark:border-border dark:bg-card">
         <span className="font-semibold">This QR code was not found or is inactive.</span>
         <Link href="/survey-admin" className="text-primary hover:underline">Back to surveys</Link>
       </div>
@@ -38,17 +38,17 @@ export default function QrPosterPage({ surveyId, qrCodeId }: { surveyId: string;
   return (
     <div className="flex flex-col items-center gap-4 p-4 sm:p-6 print:p-0">
       <div className="flex w-full max-w-[210mm] flex-wrap justify-between gap-3" data-print-hide>
-        <Link href="/survey-admin" className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm hover:bg-slate-50">
+        <Link href="/survey-admin" className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm hover:bg-slate-50 dark:border-border dark:bg-card dark:hover:bg-accent">
           <ArrowLeft aria-hidden className="h-4 w-4" /> Back
         </Link>
-        <Button type="button" onClick={() => window.print()} className="h-10 bg-primary text-white hover:bg-primary/90">
+        <Button type="button" onClick={() => window.print()} className="h-10 bg-primary text-primary-foreground hover:bg-primary/90">
           <Printer aria-hidden className="h-4 w-4" /> Print / Save as PDF
         </Button>
       </div>
 
       {/* A4 poster */}
-      <article className="flex aspect-[210/297] w-full max-w-[210mm] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm print:max-w-none print:rounded-none print:border-0 print:shadow-none">
-        <header className="flex items-center gap-4 bg-primary px-[8%] py-[5%] text-white">
+      <article className="flex aspect-[210/297] w-full max-w-[210mm] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-900 shadow-sm print:max-w-none print:rounded-none print:border-0 print:shadow-none">
+        <header className="flex items-center gap-4 bg-[#073a55] px-[8%] py-[5%] text-white">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white">
             <span className="h-9 w-9 rounded-full border-[6px] border-golden-bright" aria-hidden />
           </span>
@@ -60,7 +60,7 @@ export default function QrPosterPage({ surveyId, qrCodeId }: { surveyId: string;
 
         <div className="flex flex-1 flex-col items-center justify-evenly gap-4 px-[8%] text-center">
           <div className="flex flex-col gap-1">
-            <h1 lang="am" className="text-4xl font-bold leading-tight text-primary sm:text-5xl">አገልግሎታችንን ይገምግሙ</h1>
+            <h1 lang="am" className="text-4xl font-bold leading-tight text-[#073a55] sm:text-5xl">አገልግሎታችንን ይገምግሙ</h1>
             <span className="text-xl text-slate-600">Rate our service</span>
           </div>
 
@@ -80,7 +80,7 @@ export default function QrPosterPage({ surveyId, qrCodeId }: { surveyId: string;
               ["3", "ያስገቡ — 2 ደቂቃ ብቻ", "Submit — 2 minutes"],
             ].map(([n, am, enText]) => (
               <li key={n} className="flex flex-col items-center gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-bold text-white">{n}</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#073a55] font-bold text-white">{n}</span>
                 <span lang="am" className="text-base leading-snug">{am}</span>
                 <span className="text-xs text-slate-500">{enText}</span>
               </li>
@@ -90,7 +90,7 @@ export default function QrPosterPage({ surveyId, qrCodeId }: { surveyId: string;
 
         <footer className="flex items-center justify-between gap-4 border-t border-slate-200 px-[8%] py-[4%] text-sm text-slate-600">
           <span className="flex items-center gap-2" lang="am">
-            <ShieldCheck aria-hidden className="h-4 w-4 text-primary" /> ስምዎን መጻፍ አያስፈልግም
+            <ShieldCheck aria-hidden className="h-4 w-4 text-[#073a55]" /> ስምዎን መጻፍ አያስፈልግም
           </span>
           <span className="break-all font-mono text-xs">{link.replace(/^https?:\/\//, "")}</span>
         </footer>

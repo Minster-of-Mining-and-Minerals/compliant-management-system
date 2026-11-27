@@ -28,15 +28,15 @@ const chipClass = (selected: boolean) =>
     "min-h-11 rounded-lg border px-4 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50",
     selected
       ? "border-primary bg-primary/10 font-semibold text-primary"
-      : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50",
+      : "dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-accent border-slate-300 bg-white text-slate-900 hover:bg-slate-50",
   );
 
 const scoreClass = (selected: boolean) =>
   cn(
     "h-12 rounded-lg border text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50",
     selected
-      ? "border-primary bg-primary font-bold text-white"
-      : "border-slate-300 bg-white font-medium text-slate-900 hover:bg-slate-50",
+      ? "border-primary bg-primary font-bold text-primary-foreground"
+      : "dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-accent border-slate-300 bg-white font-medium text-slate-900 hover:bg-slate-50",
   );
 
 export default function SurveyQuestionField({ question, number, value, onChange, error, scale, locale, disabled }: Props) {
@@ -51,7 +51,7 @@ export default function SurveyQuestionField({ question, number, value, onChange,
     case "single_choice":
       return (
         <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0" aria-describedby={error ? messageId : undefined}>
-          <legend className="mb-2.5 flex items-center gap-1 p-0 text-sm font-semibold text-slate-900">
+          <legend className="dark:text-foreground mb-2.5 flex items-center gap-1 p-0 text-sm font-semibold text-slate-900">
             {pickText(question.label, locale)}
             {question.required && <RequiredMark />}
           </legend>
@@ -79,8 +79,8 @@ export default function SurveyQuestionField({ question, number, value, onChange,
       return (
         <fieldset
           className={cn(
-            "m-0 flex flex-col gap-3 rounded-xl border bg-white p-4",
-            error ? "border-destructive" : "border-slate-200",
+            "dark:bg-card m-0 flex flex-col gap-3 rounded-xl border bg-white p-4",
+            error ? "border-destructive" : "dark:border-border border-slate-200",
           )}
           aria-describedby={error ? messageId : undefined}
         >
@@ -96,12 +96,12 @@ export default function SurveyQuestionField({ question, number, value, onChange,
             )}
             <div className="flex flex-col gap-1">
               {question.short && (
-                <span className="flex items-center gap-1 text-[15px] font-semibold leading-snug text-slate-900">
+                <span className="dark:text-foreground flex items-center gap-1 text-[15px] font-semibold leading-snug text-slate-900">
                   {pickText(question.short, locale)}
                   {question.required && <RequiredMark />}
                 </span>
               )}
-              <span className={cn("text-sm leading-relaxed", question.short ? "text-slate-600" : "font-semibold text-slate-900")}>
+              <span className={cn("text-sm leading-relaxed", question.short ? "dark:text-muted-foreground text-slate-600" : "dark:text-foreground font-semibold text-slate-900")}>
                 {pickText(question.label, locale)}
               </span>
             </div>
@@ -122,7 +122,7 @@ export default function SurveyQuestionField({ question, number, value, onChange,
               </button>
             ))}
           </div>
-          <div className="flex justify-between gap-2 text-xs text-slate-500">
+          <div className="dark:text-muted-foreground flex justify-between gap-2 text-xs text-slate-500">
             <span>{lowLabel}</span>
             <span className="text-right">{highLabel}</span>
           </div>
@@ -143,13 +143,13 @@ export default function SurveyQuestionField({ question, number, value, onChange,
         onChange({ ...ratings, [itemKey]: itemValue });
       return (
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0" aria-describedby={error ? messageId : undefined}>
-          <legend className="mb-1 flex items-center gap-1 p-0 text-[15px] font-semibold text-slate-900">
+          <legend className="dark:text-foreground mb-1 flex items-center gap-1 p-0 text-[15px] font-semibold text-slate-900">
             {pickText(question.label, locale)}
             {question.required && <RequiredMark />}
           </legend>
           {question.items.map((item, itemIndex) => (
-            <div key={item.key} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3">
-              <span className="text-sm font-semibold text-slate-900">{pickText(item.label, locale)}</span>
+            <div key={item.key} className="dark:border-border dark:bg-card flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3">
+              <span className="dark:text-foreground text-sm font-semibold text-slate-900">{pickText(item.label, locale)}</span>
               <div className={cn("grid gap-1.5", question.allowNotUsed ? "grid-cols-6" : "grid-cols-5")}>
                 {levels.map((level, i) => (
                   <button
@@ -195,7 +195,7 @@ export default function SurveyQuestionField({ question, number, value, onChange,
           required={question.required}
           error={error}
           description={remaining < 200 ? t("charactersLeft", { count: Math.max(remaining, 0) }) : undefined}
-          labelClassName="text-sm font-semibold leading-relaxed text-slate-900"
+          labelClassName="dark:text-foreground text-sm font-semibold leading-relaxed text-slate-900"
         >
           <TextArea
             rows={3}

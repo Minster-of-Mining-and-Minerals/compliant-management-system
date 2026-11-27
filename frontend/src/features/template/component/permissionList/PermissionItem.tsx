@@ -22,15 +22,15 @@ export const PermissionItem: React.FC<PermissionItemProps> = ({
   };
 
   return (
-    <div className="flex items-center justify-between py-1 px-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+    <div className="dark:border-border dark:hover:bg-accent flex items-center justify-between py-1 px-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
       <div className="flex items-center space-x-3 flex-1">
-        <span className="text-sm font-medium text-gray-700 capitalize">
+        <span className="dark:text-foreground text-sm font-medium text-gray-700 capitalize">
           {permission.action.replace("_", " ")}
         </span>
       </div>
       <PermissionGuard requireAll={["PERMISSIONS:UPDATE"]}>
         <button
-          className={`p-0 transition-all duration-200 ${isActive ? "text-green-600" : "text-gray-400"
+          className={`p-0 transition-all duration-200 ${isActive ? "dark:text-green-300 text-green-600" : "dark:text-muted-foreground text-gray-400"
             }`}
           onClick={handleToggle}
           disabled={isToggling}

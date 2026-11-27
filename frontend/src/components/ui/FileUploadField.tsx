@@ -140,7 +140,7 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
        
 
       <div
-        className={`${fieldClass} mt-2 relative flex flex-col items-center justify-center border border-golden-dark rounded-md border-dashed p-3 hover:bg-gray-50 transition cursor-pointer ${
+        className={`${fieldClass} dark:hover:bg-accent mt-2 relative flex flex-col items-center justify-center border border-golden-dark rounded-md border-dashed p-3 hover:bg-gray-50 transition cursor-pointer ${
           error ? "border-red-500" : ""
         }`}
       >
@@ -155,11 +155,11 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
         />
 
         {isUploading ? (
-          <Loader2 className="animate-spin w-6 h-6 text-gray-500" />
+          <Loader2 className="dark:text-muted-foreground animate-spin w-6 h-6 text-gray-500" />
         ) : (
           <div className="flex flex-col items-center justify-center space-y-2">
-            <Upload className="w-6 h-6 text-gray-500" />
-            <p className="text-sm font-normal text-gray-600">Click or drag to upload</p>
+            <Upload className="dark:text-muted-foreground w-6 h-6 text-gray-500" />
+            <p className="dark:text-muted-foreground text-sm font-normal text-gray-600">Click or drag to upload</p>
           </div>
         )}
       </div>
@@ -170,7 +170,7 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
           {files.map((file) => (
             <div
               key={file.attachment_id}
-              className="flex items-center justify-between border border-gray-200 rounded-md p-2 bg-gray-50"
+              className="dark:border-border dark:bg-muted flex items-center justify-between border border-gray-200 rounded-md p-2 bg-gray-50"
             >
               <div className="flex items-center gap-2">
                 {file.previewUrl &&
@@ -181,7 +181,7 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
                       className="w-10 h-10 object-cover border rounded"
                     />
                   )}
-                <span className="text-sm text-gray-700 truncate max-w-[100px]">
+                <span className="dark:text-foreground text-sm text-gray-700 truncate max-w-[100px]">
                   {file.file_name}
                 </span>
               </div>
@@ -191,7 +191,7 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
                   variant="ghost"
                   size="icon"
                   onClick={() => setPreviewFile(file)}
-                  className="w-8 h-8 text-primary hover:bg-gray-100"
+                  className="dark:hover:bg-accent w-8 h-8 text-primary hover:bg-gray-100"
                 >
                   <Eye className="w-5 h-5" />
                 </Button>
@@ -200,7 +200,7 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
                   variant="ghost"
                   size="icon"
                   onClick={() => handleDelete(file.attachment_id)}
-                  className="w-8 h-8 text-red-600 hover:bg-red-50"
+                  className="dark:text-red-300 dark:hover:bg-red-950/60 w-8 h-8 text-red-600 hover:bg-red-50"
                 >
                   <Trash2 className="w-5 h-5" />
                 </Button>
@@ -210,15 +210,15 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
         </div>
       )}
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="dark:text-red-300 text-red-500 text-sm">{error}</p>}
 
       {/* Modal — portaled to <body> so a parent stacking context (e.g. a z-10 page
           container) can't push it underneath the fixed header */}
       {previewFile && showPreview && createPortal(
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] p-4 relative overflow-auto">
+          <div className="dark:bg-card bg-white rounded-lg max-w-3xl w-full max-h-[90vh] p-4 relative overflow-auto">
             <button
-              className="absolute top-2 right-2 p-2 rounded-full hover:bg-gray-200"
+              className="dark:hover:bg-accent absolute top-2 right-2 p-2 rounded-full hover:bg-gray-200"
               onClick={() => setPreviewFile(null)}
             >
               <X className="w-5 h-5" />
@@ -245,7 +245,7 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
             )}
 
             {!previewFile.previewUrl && (
-              <p className="text-gray-600">Cannot preview this file type.</p>
+              <p className="dark:text-muted-foreground text-gray-600">Cannot preview this file type.</p>
             )}
           </div>
         </div>,

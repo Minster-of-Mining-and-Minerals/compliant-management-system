@@ -11,7 +11,7 @@ import { XIcon } from "lucide-react";
 import { Field, focusFirstInvalid } from "@/components/ui/field";
 import { hasErrors, validateSectorFields, type FormErrors, serverFieldErrors } from "@/utils/validation";
 
-const labelClass = "block text-sm text-golden-dark font-medium";
+const labelClass = "dark:text-golden-bright block text-sm text-golden-dark font-medium";
 
 interface CreateChildModalProps {
   parent_id: string;
@@ -100,7 +100,7 @@ export function CreateChildModal({
       className="fixed inset-0 flex items-center justify-center bg-black/50 z-50"
       onClick={handleBackdropClick}
     >
-      <div className="bg-white p-6 rounded-lg shadow-lg w-[400px] max-h-[85vh] overflow-y-auto">
+      <div className="dark:bg-card bg-white p-6 rounded-lg shadow-lg w-[400px] max-h-[85vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-semibold text-primary">
@@ -108,7 +108,7 @@ export function CreateChildModal({
           </h2>
           <button
             onClick={handleClose}
-            className="text-primary hover:text-gray-600 transition-colors duration-200"
+            className="dark:hover:text-muted-foreground text-primary hover:text-gray-600 transition-colors duration-200"
             aria-label="Close modal"
           >
             <XIcon className="w-6 h-6 cursor-pointer" />
@@ -137,7 +137,7 @@ export function CreateChildModal({
             <div>
               <Label
                 htmlFor="sector-description"
-                className="block text-sm text-golden-dark font-medium mb-2"
+                className="dark:text-golden-bright block text-sm text-golden-dark font-medium mb-2"
               >
                 Description
               </Label>
@@ -146,7 +146,7 @@ export function CreateChildModal({
                 placeholder="Enter sector description (optional)"
                 value={description}
                 onChange={(val) => setDescription(val)}
-                className="w-full min-h-[80px] border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none resize-none"
+                className="dark:border-border w-full min-h-[80px] border border-gray-300 px-4 py-3 rounded-md focus:ring focus:ring-primary focus:border-transparent transition-all duration-200 outline-none resize-none"
                 disabled={isCreatingNode}
               />
             </div>
@@ -167,7 +167,7 @@ export function CreateChildModal({
             <Button
               type="submit"
               disabled={isCreatingNode}
-              className="bg-primary px-7 flex items-center justify-center hover:bg-primary/90 text-white"
+              className="bg-primary px-7 flex items-center justify-center hover:bg-primary/90 text-primary-foreground"
             >
               {isCreatingNode ? "Creating..." : "Create"}
             </Button>

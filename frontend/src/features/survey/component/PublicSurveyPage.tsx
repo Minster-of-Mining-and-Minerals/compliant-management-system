@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -12,13 +12,18 @@ import { Field, focusFirstInvalid } from "@/components/ui/field";
 import PublicPageBanner from "@/components/layout/PublicPageBanner";
 import CaptchaField, { type CaptchaFieldHandle } from "@/components/common/CaptchaField";
 import { useGetSectorNodesQuery } from "@/redux/api/sectorNodeApi";
-import { useGetPublicSurveyQuery, useSubmitPublicSurveyMutation } from "@/redux/api/surveyApi";
+import {
+  useGetPublicSurveyQuery,
+  useListPublicSurveysQuery,
+  useSubmitPublicSurveyMutation,
+} from "@/redux/api/surveyApi";
 import type { SurveyAnswers, SurveyQuestion } from "@/redux/types/survey";
 import { localizedName } from "@/utils/localizedName";
-import SurveyQuestionField, { pickText } from "./SurveyQuestionField";
+import { pickText } from "./SurveyQuestionField";
+import DynamicFieldRenderer from "../components/DynamicFieldRenderer";
 import { validateQuestions, type SurveyError } from "../validateSurveyAnswers";
 
-const SURVEY_CODE = "external_satisfaction";
+const DEFAULT_SURVEY_CODE = "external_satisfaction";
 
 /** Copy of an object without one key */
 const without = <T extends Record<string, unknown>>(obj: T, key: string): T => {
@@ -33,9 +38,25 @@ export default function PublicSurveyPage() {
   const t = useTranslations("Survey");
   const tCaptcha = useTranslations("Captcha");
   const locale = useLocale();
-  const qr = useSearchParams().get("qr");
+  const searchParams = useSearchParams();
+  const qr = searchParams.get("qr");
+  const requestedCode = searchParams.get("code");
 
-  const { data, isLoading, error: loadError, refetch } = useGetPublicSurveyQuery({ code: SURVEY_CODE, qr });
+  const { data: openPublicForms = [] } = useListPublicSurveysQuery(undefined, {
+    skip: Boolean(requestedCode),
+  });
+  const [selectedCode, setSelectedCode] = useState<string | null>(null);
+
+  const surveyCode = useMemo(() => {
+    if (requestedCode) return requestedCode;
+    if (selectedCode && openPublicForms.some((f) => f.code === selectedCode)) return selectedCode;
+    if (openPublicForms.some((f) => f.code === DEFAULT_SURVEY_CODE)) return DEFAULT_SURVEY_CODE;
+    return openPublicForms[0]?.code ?? DEFAULT_SURVEY_CODE;
+  }, [requestedCode, selectedCode, openPublicForms]);
+
+  const storageKey = `survey_progress_${surveyCode}`;
+
+  const { data, isLoading, error: loadError, refetch } = useGetPublicSurveyQuery({ code: surveyCode, qr });
   const [submitSurvey, { isLoading: isSubmitting }] = useSubmitPublicSurveyMutation();
 
   // Sector tree for the department picker (same public list the complaint form uses)
@@ -45,15 +66,41 @@ export default function PublicSurveyPage() {
     return nodes.filter((n) => n.parent_id === null).flatMap((root) => root.children ?? []);
   }, [sectorResponse]);
 
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<SurveyAnswers>({});
+  // ── Restore survey progress from sessionStorage (survives locale switches) ──
+  const savedState = useMemo(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = sessionStorage.getItem(storageKey);
+      return raw ? (JSON.parse(raw) as { step?: number; answers?: SurveyAnswers; sectorId?: string; departmentId?: string }) : null;
+    } catch { return null; }
+  }, [storageKey]);
+
+  const [step, setStep] = useState(savedState?.step ?? 0);
+  const [answers, setAnswers] = useState<SurveyAnswers>(savedState?.answers ?? {});
   const [errors, setErrors] = useState<Record<string, SurveyError>>({});
-  const [sectorId, setSectorId] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
+  const [sectorId, setSectorId] = useState(savedState?.sectorId ?? "");
+  const [departmentId, setDepartmentId] = useState(savedState?.departmentId ?? "");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaError, setCaptchaError] = useState<string | undefined>();
   const [submitted, setSubmitted] = useState(false);
   const captchaRef = useRef<CaptchaFieldHandle>(null);
+
+  // ── Persist survey progress to sessionStorage on every change ──
+  const persistProgress = useCallback(() => {
+    if (typeof window === "undefined") return;
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({ step, answers, sectorId, departmentId }));
+    } catch { /* quota exceeded – ignore */ }
+  }, [storageKey, step, answers, sectorId, departmentId]);
+
+  useEffect(() => { persistProgress(); }, [persistProgress]);
+
+  // Clear saved progress after successful submission
+  useEffect(() => {
+    if (submitted && typeof window !== "undefined") {
+      sessionStorage.removeItem(storageKey);
+    }
+  }, [submitted, storageKey]);
 
   const sections = data?.definition.sections ?? [];
   const isLastStep = step === sections.length - 1;
@@ -77,7 +124,9 @@ export default function PublicSurveyPage() {
 
   const errorText = (key: string) => {
     const e = errors[key];
-    return e ? t(`errors.${e.code}`, { max: e.max ?? 0 }) : undefined;
+    if (!e) return undefined;
+    if (e.code === "custom" && e.message) return e.message;
+    return t(`errors.${e.code}`, { max: e.max ?? 0 });
   };
 
   const setAnswer = (key: string, value: SurveyAnswers[string] | undefined) => {
@@ -131,7 +180,7 @@ export default function PublicSurveyPage() {
 
     try {
       await submitSurvey({
-        code: SURVEY_CODE,
+        code: surveyCode,
         round_id: data.round.round_id,
         answers: effectiveAnswers(),
         qr,
@@ -315,6 +364,30 @@ export default function PublicSurveyPage() {
       <PublicPageBanner title={title} subtitle={subtitle} breadcrumb={t("breadcrumb")} />
 
       <main className="relative z-10 mx-auto -mt-20 w-full max-w-2xl px-4 pb-16">
+        {!requestedCode && !qr && openPublicForms.length > 1 && (
+          <div className="mb-3 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white/95 p-2.5 shadow-sm backdrop-blur">
+            {openPublicForms.map((f) => {
+              const active = f.code === surveyCode;
+              const fTitle = locale === "am" ? f.title_am || f.title : f.title;
+              return (
+                <button
+                  key={f.code}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCode(f.code);
+                    setStep(0);
+                    setErrors({});
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active ? "bg-primary text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {fTitle}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-8">
           <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm leading-relaxed text-slate-700">
             <ShieldCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-golden-deep" />
@@ -351,7 +424,7 @@ export default function PublicSurveyPage() {
             {section.questions.map((q) => {
               if (q.type === "department_picker") return renderDepartmentPicker(q);
               return (
-                <SurveyQuestionField
+                <DynamicFieldRenderer
                   key={q.key}
                   question={q}
                   number={ratingNumbers.get(q.key)}

@@ -14,7 +14,7 @@ export const FooterActions: React.FC<FooterActionsProps> = ({
   const router = useRouter();
 
   return (
-    <div className="border-t border-gray-200 p-6">
+    <div className="dark:border-border border-t border-gray-200 p-6">
       <div className="flex items-center justify-end">
         <div className="flex items-center space-x-3">
           <Button
@@ -33,7 +33,7 @@ export const FooterActions: React.FC<FooterActionsProps> = ({
           >
             {isLoading ? (
               <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                <div className="dark:border-border animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                 {isEditMode ? "Updating..." : "Creating..."}
               </>
             ) : isEditMode ? (

@@ -46,10 +46,12 @@ const stripLocale = (pathname: string) => {
 const isOn = (pathname: string, url: string) =>
   pathname === url || pathname.startsWith(`${url}/`);
 
-// Top-level item: navy, light text; active = gold pill
+// Use the sidebar palette for dark navigation and its active state.
 const itemClass =
   "h-10 px-3 text-[0.9375rem] text-slate-200 hover:bg-white/10 hover:text-white " +
+  "dark:text-sidebar-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground " +
   "data-[active=true]:bg-golden-bright data-[active=true]:font-semibold data-[active=true]:text-primary " +
+  "dark:data-[active=true]:bg-sidebar-accent dark:data-[active=true]:text-sidebar-primary " +
   "group-data-[collapsible=icon]:justify-center";
 
 /** Groups consecutive nav items under their `section` heading */
@@ -101,12 +103,12 @@ export function AppSidebar() {
   }));
 
   return (
-    <Sidebar collapsible="icon" variant="sidebar" className="border-r-0">
+    <Sidebar collapsible="icon" variant="sidebar" className="border-r-0 dark:border-r dark:border-sidebar-border">
       {/* ---------- HEADER ---------- */}
       <SidebarHeader className="gap-0 p-0">
         <Link
           href="/dashboard"
-          className="flex h-16 items-center gap-3 border-b border-white/10 px-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          className="flex h-16 items-center gap-3 border-b border-white/10 px-4 dark:border-sidebar-border group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
             <Image src="/logo-only.png" alt="Ministry of Mines" width={30} height={30} className="h-[30px] w-[30px] object-contain" />
@@ -172,7 +174,9 @@ export function AppSidebar() {
                                   // Also highlight on sub-pages, e.g. a sector's detail page
                                   isActive={isOn(pathname, child.url)}
                                   className="h-9 px-3 text-slate-300 hover:bg-white/10 hover:text-white
+                                    dark:text-sidebar-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground
                                     data-[active=true]:bg-golden-bright data-[active=true]:font-semibold data-[active=true]:text-primary
+                                    dark:data-[active=true]:bg-sidebar-accent dark:data-[active=true]:text-sidebar-primary
                                     [&>svg]:text-current"
                                 >
                                   <Link href={child.url}>

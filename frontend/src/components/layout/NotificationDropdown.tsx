@@ -50,23 +50,23 @@ export const getNotificationIcon = (type: string) => {
         case "COMPLAINT_ASSIGNED":
         case "COMPLAINT_SUBMITTED":
         case "SUBMISSION_SUCCESS":
-          return <Bell className="h-5 w-5 text-blue-500" />;
+          return <Bell className="h-5 w-5 text-blue-500 dark:text-blue-300" />;
         case "COMPLAINT_RESOLVED":
-          return <CheckCircle className="h-5 w-5 text-green-500" />;
+          return <CheckCircle className="h-5 w-5 text-green-500 dark:text-chart-5" />;
         case "COMPLAINT_ASSIGNMENT_UPDATE":
-           return <AlertCircle className="h-5 w-5 text-orange-500" />;
+           return <AlertCircle className="h-5 w-5 text-orange-500 dark:text-orange-300" />;
         default:
-          return <Bell className="h-5 w-5 text-gray-500" />;
+          return <Bell className="h-5 w-5 text-gray-500 dark:text-muted-foreground" />;
       }
 
     case CATEGORY_MAP.FEEDBACK.includes(type as any):
-      return <MessageSquare className="h-5 w-5 text-purple-500" />;
+      return <MessageSquare className="h-5 w-5 text-purple-500 dark:text-purple-300" />;
 
     case CATEGORY_MAP.SYSTEM.includes(type as any):
-      return <Shield className="h-5 w-5 text-gray-700" />;
+      return <Shield className="h-5 w-5 text-gray-700 dark:text-muted-foreground" />;
 
     default:
-      return <Bell className="h-5 w-5 text-gray-400" />;
+      return <Bell className="h-5 w-5 text-gray-400 dark:text-muted-foreground" />;
   }
 };
 
@@ -87,25 +87,25 @@ const NotificationItem = ({
       e.stopPropagation();
       onClick(notification);
     }}
-    className={`group relative flex gap-3 rounded-lg border p-3 hover:bg-gray-100 ${
-      !notification.is_read ? "bg-blue-50" : "bg-white"
+    className={`group relative flex gap-3 rounded-lg border p-3 hover:bg-gray-100 dark:border-border dark:hover:bg-muted ${
+      !notification.is_read ? "bg-blue-50 dark:bg-primary/10" : "bg-white dark:bg-popover"
     }`}
   >
-    <div className="relative w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+    <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-muted">
       {getNotificationIcon(notification.type)}
       {!notification.is_read && (
-        <span className="absolute top-0 right-0 w-3 h-3 bg-blue-500 border-2 border-white rounded-full" />
+        <span className="absolute right-0 top-0 h-3 w-3 rounded-full border-2 border-white bg-blue-500 dark:border-popover dark:bg-primary" />
       )}
     </div>
 
     <div className="flex-1 overflow-hidden">
-      <div className="flex justify-between items-start">
-        <span className="font-semibold text-sm truncate text-gray-900">{notification.title}</span>
+      <div className="flex items-start justify-between">
+        <span className="truncate text-sm font-semibold text-gray-900 dark:text-foreground">{notification.title}</span>
       </div>
-      <p className="text-xs text-gray-600 line-clamp-2 mt-0.5">
+      <p className="mt-0.5 line-clamp-2 text-xs text-gray-600 dark:text-muted-foreground">
         {notification.message}
       </p>
-      <span className="text-[10px] text-gray-400 mt-1 block">
+      <span className="mt-1 block text-[10px] text-gray-400 dark:text-muted-foreground/75">
         {formatRelativeTime(notification.created_at)}
       </span>
     </div>
@@ -185,14 +185,14 @@ export default function NotificationDropdown({ variant = "light" }: { variant?: 
       <Dropdown
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        className="absolute right-0 mt-3 w-[360px] bg-white border border-gray-200 rounded-2xl shadow-2xl p-0 z-[100] overflow-hidden animate-in fade-in zoom-in duration-200"
+        className="absolute right-0 z-[100] mt-3 w-[360px] overflow-hidden rounded-2xl border border-gray-200 bg-white p-0 shadow-2xl animate-in fade-in zoom-in duration-200 dark:border-border dark:bg-popover dark:text-popover-foreground"
       >
-        <div className="flex justify-between items-center p-4 border-b border-gray-100 bg-gray-50/50">
-          <h5 className="font-bold text-gray-900">Notifications</h5>
+        <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/50 p-4 dark:border-border dark:bg-muted/40">
+          <h5 className="font-bold text-gray-900 dark:text-foreground">Notifications</h5>
           {unreadCount > 0 && (
             <button
               onClick={handleMarkAllAsRead}
-              className="text-xs text-blue-600 hover:text-blue-700 font-semibold flex gap-1 items-center transition-colors"
+              className="flex items-center gap-1 text-xs font-semibold text-blue-600 transition-colors hover:text-blue-700 dark:text-primary dark:hover:text-primary/80"
             >
               <CheckCheck className="w-3.5 h-3.5" />
               Mark all as read
@@ -200,14 +200,14 @@ export default function NotificationDropdown({ variant = "light" }: { variant?: 
           )}
         </div>
 
-        <div className="flex flex-col max-h-[400px] overflow-y-auto custom-scrollbar bg-white">
+        <div className="custom-scrollbar flex max-h-[400px] flex-col overflow-y-auto bg-white dark:bg-popover">
           {isLoading ? (
-            <div className="py-12 flex flex-col items-center gap-3 text-gray-400">
-               <div className="h-5 w-5 border-2 border-blue-500 border-t-transparent animate-spin rounded-full"></div>
+            <div className="flex flex-col items-center gap-3 py-12 text-gray-400 dark:text-muted-foreground">
+               <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
                <span className="text-sm">Fetching alerts...</span>
             </div>
           ) : notifications.length > 0 ? (
-            <div className="divide-y divide-gray-50">
+            <div className="divide-y divide-gray-50 dark:divide-border">
               {notifications.slice(0, 10).map((notification) => (
                 <NotificationItem
                   key={notification.notification_id}
@@ -217,7 +217,7 @@ export default function NotificationDropdown({ variant = "light" }: { variant?: 
               ))}
             </div>
           ) : (
-            <div className="py-12 text-center text-sm text-gray-400 flex flex-col items-center gap-2">
+            <div className="flex flex-col items-center gap-2 py-12 text-center text-sm text-gray-400 dark:text-muted-foreground">
               <Bell className="h-8 w-8 opacity-20" />
               <span>No notifications for now</span>
             </div>
@@ -229,7 +229,7 @@ export default function NotificationDropdown({ variant = "light" }: { variant?: 
             setIsOpen(false);
             router.push("/notifications");
           }}
-          className="w-full p-4 text-center border-t border-gray-100 text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition-all flex items-center justify-center gap-2"
+          className="flex w-full items-center justify-center gap-2 border-t border-gray-100 p-4 text-center text-sm font-semibold text-gray-700 transition-all hover:bg-gray-50 hover:text-blue-600 dark:border-border dark:text-foreground dark:hover:bg-muted dark:hover:text-primary"
         >
           View all notifications
           <ChevronRight className="h-4 w-4" />
