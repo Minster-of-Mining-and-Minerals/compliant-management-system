@@ -6,7 +6,7 @@ const {
   SectorNode,
 } = require("../models");
 const NotificationService = require("./notificationService");
-const { logHistory } = require("./complaintWorkflowService");
+const { logHistory, isInternalComplaint } = require("./complaintWorkflowService");
 const { userManagesDepartment } = require("./sectorScopeService");
 
 /**
@@ -145,11 +145,8 @@ const canAcceptInternal = async (complaint, userId) => {
   return { allowed: false, reason: "Invalid internal complaint target." };
 };
 
-const isInternalRoutedComplaint = (complaint) =>
-  complaint?.target_type === "person" || complaint?.target_type === "department";
-
 module.exports = {
   routeInternalComplaint,
   canAcceptInternal,
-  isInternalRoutedComplaint,
+  isInternalRoutedComplaint: isInternalComplaint,
 };

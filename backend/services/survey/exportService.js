@@ -2,23 +2,9 @@
 
 const { allQuestions } = require("./surveyDefinition");
 const { computeResults } = require("./resultsService");
+const { filterIndividualResponses, reportingDefinition } = require("./reportingPrivacy");
 
-/**
- * Neutralizes spreadsheet formula injection (CSV/Excel cells starting with =, +, -, @, tab, CR).
- */
-const sanitizeSpreadsheetCell = (val) => {
-  if (val === null || val === undefined) return "";
-  const str = typeof val === "object" ? JSON.stringify(val) : String(val);
-  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
-};
-
-const escapeCsv = (val) => {
-  const safe = sanitizeSpreadsheetCell(val);
-  if (/[",\n\r]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-};
+const { sanitizeSpreadsheetCell, escapeCsv } = require("../../utils/csv");
 
 const extractAnswerValue = (response, q) => {
   const matches = (response.answers || []).filter((a) => a.question_key === q.key);
@@ -36,8 +22,8 @@ const extractAnswerValue = (response, q) => {
 
 const buildDynamicCsv = ({ survey, definition, responses, departmentNames }) => {
   const isInternal = survey.audience === "internal";
-  const exportFields = allQuestions(definition).filter(
-    (q) => q.includeInExport !== false && !q.sensitive && !["heading", "paragraph", "divider", "info_banner"].includes(q.type),
+  const exportFields = allQuestions(reportingDefinition(definition, true)).filter(
+    (q) => !["heading", "paragraph", "divider", "info_banner"].includes(q.type),
   );
 
   const headers = [
@@ -48,7 +34,7 @@ const buildDynamicCsv = ({ survey, definition, responses, departmentNames }) => 
   ];
 
   const lines = [headers.map(escapeCsv).join(",")];
-  for (const r of responses) {
+  for (const r of filterIndividualResponses(responses)) {
     const row = [
       isInternal ? String(r.submitted_on).slice(0, 7) : r.submitted_on,
       r.channel,
@@ -61,10 +47,11 @@ const buildDynamicCsv = ({ survey, definition, responses, departmentNames }) => 
 };
 
 const buildDynamicJson = ({ survey, round, definition, responses, departmentNames }) => {
-  const results = computeResults(definition, responses);
+  const results = computeResults(reportingDefinition(definition, true), responses);
+  const individualResponses = filterIndividualResponses(responses);
   const isInternal = survey.audience === "internal";
-  const exportFields = allQuestions(definition).filter(
-    (q) => q.includeInExport !== false && !q.sensitive && !["heading", "paragraph", "divider", "info_banner"].includes(q.type),
+  const exportFields = allQuestions(reportingDefinition(definition, true)).filter(
+    (q) => !["heading", "paragraph", "divider", "info_banner"].includes(q.type),
   );
 
   return {
@@ -76,7 +63,7 @@ const buildDynamicJson = ({ survey, round, definition, responses, departmentName
     summary: results.suppressed ? null : results,
     responses: results.suppressed
       ? []
-      : responses.map((r) => ({
+      : individualResponses.map((r) => ({
           period: isInternal ? String(r.submitted_on).slice(0, 7) : r.submitted_on,
           channel: r.channel,
           department: r.sector_node_id ? departmentNames.get(r.sector_node_id)?.name || null : null,

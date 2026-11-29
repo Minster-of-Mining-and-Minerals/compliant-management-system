@@ -1,5 +1,7 @@
 "use client";
 
+import { ResourceActivityHistory } from "@/features/audit/ResourceActivityHistory";
+
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { toast } from "sonner";
@@ -357,6 +359,7 @@ export default function CreateRole() {
             isEditMode={isEditMode}
           />
         </form>
+        {id && roleResponse && <div className="mt-6"><ResourceActivityHistory type="role" id={id} /></div>}
       </div>
     </div>
   );

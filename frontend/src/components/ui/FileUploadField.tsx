@@ -14,6 +14,13 @@ from "../../redux/api/attachementApi";
 
 import { getFileUrl, getFileType } from "../../utils/fileUrl";
 
+export interface PendingAttachment {
+  attachment_id: string;
+  file_name: string;
+  claim_token?: string;
+  previewUrl?: string | null;
+}
+
 interface FileUploadFieldProps {
   id: string;
   label: string;
@@ -27,6 +34,9 @@ interface FileUploadFieldProps {
   fieldClass?: string;
   multiple?: boolean;
   showPreview?: boolean;
+  disabled?: boolean;
+  pendingAttachments?: PendingAttachment[];
+  onPendingAttachmentsChange?: (files: PendingAttachment[]) => void;
 }
 
 export const FileUploadField: React.FC<FileUploadFieldProps> = ({
@@ -42,19 +52,19 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
   fieldClass = "",
   multiple = true,
   showPreview = true,
+  disabled = false,
+  pendingAttachments,
+  onPendingAttachmentsChange,
 }) => {
   const [uploadAttachments, { isLoading: isUploading }] =
     useUploadAttachmentsMutation();
   const [deleteAttachment] = useDeleteAttachmentMutation();
-  const { data: attachmentsResponse } = useGetAttachmentsQuery();
+  const { data: attachmentsResponse } = useGetAttachmentsQuery(undefined, {
+    skip: Boolean(pendingAttachments) || value.length === 0,
+  });
 
-  const [files, setFiles] = useState<
-    {
-      attachment_id: string;
-      file_name: string;
-      previewUrl?: string | null;
-    }[]
-  >([]);
+  const [localFiles, setLocalFiles] = useState<PendingAttachment[]>([]);
+  const files = pendingAttachments ?? localFiles;
   const [previewFile, setPreviewFile] = useState<
     { file_name: string; previewUrl?: string | null } | null
   >(null);
@@ -76,12 +86,19 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
         }));
 
       if (mapped.length > 0) {
-        setFiles(mapped);
+        setLocalFiles(mapped);
       }
     }
   }, [attachmentsResponse, value, files.length]);
 
+  const updateFiles = (next: PendingAttachment[]) => {
+    if (onPendingAttachmentsChange) onPendingAttachmentsChange(next);
+    else setLocalFiles(next);
+    onChange(next.map((file) => file.attachment_id));
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (disabled || isUploading) return;
     const selectedFiles = e.target.files;
     if (!selectedFiles || selectedFiles.length === 0) return;
 
@@ -90,11 +107,7 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
         const result = await uploadAttachments({ files: [file] }).unwrap();
         if (result.attachments.length > 0) {
           const uploaded = result.attachments[0];
-          let previewUrl: string | null = null;
-          if (/\.(png|jpe?g|gif|pdf)$/i.test(uploaded.file_name)) {
-            previewUrl = URL.createObjectURL(file);
-          }
-          return { ...uploaded, previewUrl };
+          return { ...uploaded, previewUrl: getFileUrl(uploaded.file_path) };
         }
       } catch {
         toast.error(`Failed to upload ${file.name}`);
@@ -104,36 +117,31 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
 
     const uploadedFiles = (await Promise.all(uploadPromises)).filter(
       Boolean
-    ) as { attachment_id: string; file_name: string; previewUrl?: string }[];
+    ) as PendingAttachment[];
 
     if (uploadedFiles.length > 0) {
       const updatedFiles = [...files, ...uploadedFiles];
-      setFiles(updatedFiles);
-      onChange(updatedFiles.map((f) => f.attachment_id));
+      updateFiles(updatedFiles);
       uploadedFiles.forEach((f) => toast.success(`${f.file_name} uploaded`));
     }
   };
 
   const handleDelete = async (attachment_id: string) => {
+    if (disabled || isUploading) return;
     try {
-      await deleteAttachment(attachment_id).unwrap();
+      await deleteAttachment({
+        attachment_id,
+        claim_token: files.find((file) => file.attachment_id === attachment_id)?.claim_token,
+      }).unwrap();
       const updatedFiles = files.filter(
         (f) => f.attachment_id !== attachment_id
       );
-      setFiles(updatedFiles);
-      onChange(updatedFiles.map((f) => f.attachment_id));
+      updateFiles(updatedFiles);
       toast.success("File removed successfully");
     } catch {
       toast.error("Failed to delete file");
     }
   };
-
-  // Cleanup previews
-  useEffect(() => {
-    return () => {
-      files.forEach((f) => f.previewUrl && URL.revokeObjectURL(f.previewUrl));
-    };
-  }, [files]);
 
   return (
     <div className={`space-y-2 ${className}`}>
@@ -150,7 +158,7 @@ export const FileUploadField: React.FC<FileUploadFieldProps> = ({
           accept={accept}
           multiple={multiple}
           onChange={handleFileChange}
-          disabled={isUploading}
+          disabled={disabled || isUploading}
           className="absolute inset-0 opacity-0 cursor-pointer"
         />
 

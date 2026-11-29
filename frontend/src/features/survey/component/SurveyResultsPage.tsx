@@ -1,5 +1,7 @@
 "use client";
 
+import { ResourceActivityHistory } from "@/features/audit/ResourceActivityHistory";
+
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -1076,6 +1078,7 @@ export default function SurveyResultsPage({ roundId }: { roundId: string }) {
           )}
         </>
       )}
+      {data && <ResourceActivityHistory type="round" id={roundId} />}
     </div>
   );
 }

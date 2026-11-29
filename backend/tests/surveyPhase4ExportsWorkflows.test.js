@@ -26,6 +26,12 @@ describe("Phase 4 — Exports, Dynamic Analytics & Workflow Security", () => {
             { key: "dept", type: "short_text", label: { en: "Department", am: "" } },
             { key: "secret", type: "short_text", sensitive: true, label: { en: "Secret", am: "" } },
             { key: "skip_export", type: "short_text", includeInExport: false, label: { en: "Internal", am: "" } },
+            {
+              key: "repeat",
+              type: "repeating_group",
+              label: { en: "Household", am: "" },
+              children: [{ key: "phone", sensitive: true }],
+            },
           ],
         },
       ],
@@ -39,6 +45,7 @@ describe("Phase 4 — Exports, Dynamic Analytics & Workflow Security", () => {
         { question_key: "dept", value_text: i === 0 ? "=EVIL()" : `Dept ${i}` },
         { question_key: "secret", value_text: "CONFIDENTIAL" },
         { question_key: "skip_export", value_text: "HIDDEN" },
+        { question_key: "repeat", value_text: '[{"phone":"PRIVATE-PHONE"}]' },
       ],
     }));
 
@@ -51,6 +58,7 @@ describe("Phase 4 — Exports, Dynamic Analytics & Workflow Security", () => {
     assert.ok(csv.includes("'=EVIL()"));
     assert.ok(!csv.includes("CONFIDENTIAL"));
     assert.ok(!csv.includes("HIDDEN"));
+    assert.ok(!csv.includes("PRIVATE-PHONE"));
 
     const json = buildDynamicJson({
       survey: { code: "test", title: "Test", audience: "external" },
@@ -61,6 +69,10 @@ describe("Phase 4 — Exports, Dynamic Analytics & Workflow Security", () => {
     });
     assert.equal(json.responseCount, 5);
     assert.equal(json.responses[0].answers.secret, undefined);
+    assert.equal(json.responses[0].answers.repeat, undefined);
+    assert.equal(buildDynamicCsv({
+      survey: { audience: "external" }, definition: def, responses: responses.slice(0, 4), departmentNames: new Map(),
+    }).split("\r\n").length, 1);
   });
 
   it("computes dynamic field summaries for numeric and choice fields", () => {

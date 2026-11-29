@@ -12,6 +12,8 @@ const { Op } = require("sequelize");
 const bcrypt = require("bcrypt");
 const { generateRandomPassword } = require("../../utils/password");
 const { sendEmail } = require("../../utils/sendEmail");
+const { describeChanges, recordUserEvent } = require("../../services/adminAuditService");
+const { canManageUser, canAssignUserRoles } = require("../../services/userAdminScope");
 
 const getUserTypes = async (req, res) => {
   try {
@@ -81,6 +83,12 @@ const createUser = async (req, res) => {
       phone_number,
     } = req.body;
 
+    if (!(await canManageUser(req.user, { sector_node_id, department_id })) ||
+        (role_ids?.length && !canAssignUserRoles(req.user))) {
+      await t.rollback();
+      return res.status(403).json({ success: false, message: "You cannot create this account with the selected scope or roles." });
+    }
+
     // ====== Check existing email ======
     const existingUser = await User.findOne({
       where: { email },
@@ -131,10 +139,12 @@ const createUser = async (req, res) => {
     }
 
     // ====== MULTIPLE ROLE VALIDATION ======
+    let roles = [];
     if (role_ids && Array.isArray(role_ids) && role_ids.length > 0) {
-      const roles = await Role.findAll({
-        where: { role_id: role_ids },
+      roles = await Role.findAll({
+        where: { role_id: role_ids, is_active: true },
         transaction: t,
+        lock: t.LOCK.UPDATE,
       });
 
       if (roles.length !== role_ids.length) {
@@ -147,8 +157,7 @@ const createUser = async (req, res) => {
     }
 
     // ====== Generate password ======
-    // const password = generateRandomPassword();
-    const password = "password";
+    const password = generateRandomPassword(24);
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // ====== Create User ======
@@ -184,6 +193,9 @@ const createUser = async (req, res) => {
       }));
 
       await UserRoles.bulkCreate(roleAssignments, { transaction: t });
+      await recordUserEvent(req.user, "user_roles_changed", user, t, {
+        added: roles.map((role) => role.name),
+      });
     }
 
     await t.commit();
@@ -232,7 +244,7 @@ const updateUser = async (req, res) => {
     } = req.body;
 
     // ====== Find user ======
-    const user = await User.findByPk(user_id, { transaction: t });
+    const user = await User.findByPk(user_id, { transaction: t, lock: t.LOCK.UPDATE });
     // console.log("user: ", user, "user_idL ", user_id, req.params);
     if (!user) {
       await t.rollback();
@@ -241,6 +253,17 @@ const updateUser = async (req, res) => {
         message: "User not found.",
       });
     }
+
+    if (!(await canManageUser(req.user, user)) ||
+        !(await canManageUser(req.user, {
+          sector_node_id: sector_node_id ?? user.sector_node_id,
+          department_id: department_id ?? user.department_id,
+        })) ||
+        (Array.isArray(role_ids) && !canAssignUserRoles(req.user))) {
+      await t.rollback();
+      return res.status(403).json({ success: false, message: "You cannot make these changes to this account." });
+    }
+    const statusChanged = typeof is_active === "boolean" && is_active !== user.is_active;
 
     // ====== Check for email duplication ======
     if (email && email !== user.email) {
@@ -305,6 +328,7 @@ const updateUser = async (req, res) => {
         phone_number: phone_number ?? user.phone_number,
         user_type_id: user_type_id ?? user.user_type_id,
         is_active: is_active ?? user.is_active,
+        session_version: statusChanged && !is_active ? user.session_version + 1 : user.session_version,
         sector_node_id: sector_node_id ?? user.sector_node_id,
         department_id: department_id ?? user.department_id,
         updated_at: new Date(),
@@ -312,12 +336,17 @@ const updateUser = async (req, res) => {
       { transaction: t },
     );
 
+    if (statusChanged) {
+      await recordUserEvent(req.user, is_active ? "user_activated" : "user_deactivated", user, t);
+    }
+
     // ====== Update roles if provided ======
     if (role_ids && Array.isArray(role_ids)) {
       // Validate roles exist
       const roles = await Role.findAll({
-        where: { role_id: role_ids },
+        where: { role_id: role_ids, is_active: true },
         transaction: t,
+        lock: t.LOCK.UPDATE,
       });
       if (roles.length !== role_ids.length) {
         await t.rollback();
@@ -328,6 +357,12 @@ const updateUser = async (req, res) => {
       }
 
       // Delete old roles
+      const previousRoles = await user.getRoles({
+        joinTableAttributes: [],
+        through: { where: { is_active: true } },
+        transaction: t,
+      });
+      const changes = describeChanges(previousRoles.map((role) => role.name), roles.map((role) => role.name));
       await UserRoles.destroy({
         where: { user_id },
         transaction: t,
@@ -343,6 +378,9 @@ const updateUser = async (req, res) => {
         is_active: true,
       }));
       await UserRoles.bulkCreate(roleAssignments, { transaction: t });
+      if (changes.added.length || changes.removed.length) {
+        await recordUserEvent(req.user, "user_roles_changed", user, t, changes);
+      }
     }
 
     await t.commit();
@@ -506,7 +544,9 @@ const getUserById = async (req, res) => {
         {
           model: Role,
           as: "roles",
-          through: { attributes: [] },
+          where: { is_active: true },
+          required: false,
+          through: { attributes: [], where: { is_active: true } },
         },
       ],
     });
@@ -546,7 +586,7 @@ const deleteUser = async (req, res) => {
       });
     }
 
-    const user = await User.findByPk(id, { transaction: t });
+    const user = await User.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!user) {
       await t.rollback();
       return res.status(404).json({
@@ -555,11 +595,11 @@ const deleteUser = async (req, res) => {
       });
     }
 
-    // Soft delete (deactivate)
-    await user.update(
-      { is_active: false, updated_at: new Date() },
-      { transaction: t },
-    );
+    if (!(await canManageUser(req.user, user))) {
+      await t.rollback();
+      return res.status(403).json({ success: false, message: "This account is outside your administration scope." });
+    }
+    await setUserActiveStatus(req.user, user, false, t);
     await t.commit();
 
     return res.status(200).json({
@@ -597,7 +637,7 @@ const toggleUserActiveStatus = async (req, res) => {
       });
     }
 
-    const user = await User.findByPk(id, { transaction: t });
+    const user = await User.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!user) {
       await t.rollback();
       return res.status(404).json({
@@ -606,10 +646,11 @@ const toggleUserActiveStatus = async (req, res) => {
       });
     }
 
-    await user.update(
-      { is_active, updated_at: new Date() },
-      { transaction: t },
-    );
+    if (!(await canManageUser(req.user, user))) {
+      await t.rollback();
+      return res.status(403).json({ success: false, message: "This account is outside your administration scope." });
+    }
+    await setUserActiveStatus(req.user, user, is_active, t);
     await t.commit();
 
     return res.status(200).json({
@@ -627,70 +668,63 @@ const toggleUserActiveStatus = async (req, res) => {
   }
 };
 
+async function setUserActiveStatus(actor, user, isActive, transaction) {
+  if (user.is_active === isActive) return;
+  await user.update({
+    is_active: isActive,
+    session_version: isActive ? user.session_version : user.session_version + 1,
+    updated_at: new Date(),
+  }, { transaction });
+  await recordUserEvent(actor, isActive ? "user_activated" : "user_deactivated", user, transaction);
+}
+
 const resetUserPassword = async (req, res) => {
-  const t = await sequelize.transaction();
+  const { id } = req.params;
+  if (!isUuid(id)) {
+    return res.status(400).json({ success: false, message: "Invalid user ID format." });
+  }
+  if (id.toLowerCase() === req.user.user_id) {
+    return res.status(400).json({ success: false, message: "Use Change Password for your own account." });
+  }
+
+  const newPassword = generateRandomPassword(24);
+  const password = await bcrypt.hash(newPassword, 10);
+  const result = await sequelize.transaction(async (transaction) => {
+    const user = await User.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
+    const type = user && await UserType.findByPk(user.user_type_id, { transaction });
+    if (type?.name !== "internal") {
+      return { status: 404, message: "Internal user not found." };
+    }
+    if (!(await canManageUser(req.user, user))) {
+      return { status: 403, message: "This account is outside your administration scope." };
+    }
+    await user.update({
+      password,
+      is_first_logged_in: true,
+      password_changed_at: null,
+      session_version: user.session_version + 1,
+      otp: null,
+      otp_expiry: null,
+      updated_at: new Date(),
+    }, { transaction });
+    await recordUserEvent(req.user, "password_reset", user, transaction);
+    return { user };
+  });
+  if (!result.user) {
+    return res.status(result.status).json({ success: false, message: result.message });
+  }
+
+  const { user } = result;
   try {
-    const { id } = req.params;
-
-    if (!isUuid(id)) {
-      await t.rollback();
-      return res.status(400).json({
-        success: false,
-        message: "Invalid user ID format.",
-      });
-    }
-
-    const user = await User.findByPk(id, { transaction: t });
-    if (!user) {
-      await t.rollback();
-      return res.status(404).json({
-        success: false,
-        message: "User not found.",
-      });
-    }
-
-    // Generate and hash new password
-    const newPassword = generateRandomPassword();
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-
-    await user.update(
-      {
-        password: hashedPassword,
-        is_first_logged_in: true,
-        password_changed_at: null,
-        updated_at: new Date(),
-      },
-      { transaction: t },
-    );
-
-    await t.commit();
-
-    // Send email notification
     await sendEmail(
       user.email,
       `Password Reset - ${process.env.APP_NAME}`,
-      `
-      Dear ${user.full_name},
-      Your password has been reset successfully.
-      Email: ${user.email}
-      New Temporary Password: ${newPassword}
-      Please change your password after logging in.
-      `,
+      `Dear ${user.full_name},\n\nYour temporary password is ${newPassword}. Please sign in and choose a new password.`,
     );
-
-    return res.status(200).json({
-      success: true,
-      message:
-        "Password reset successfully. The new password has been sent via email.",
-    });
-  } catch (error) {
-    await t.rollback();
-    return res.status(500).json({
-      success: false,
-      message: "Error resetting user password",
-      error: error.message,
-    });
+  } catch {
+    return res.json({ success: true, email_delivered: false, message: "Password reset, but the email could not be sent. Try resetting again when email is available." });
   }
+  return res.json({ success: true, email_delivered: true, message: "A temporary password has been sent by email." });
 };
 
 const getProfile = async (req, res) => {

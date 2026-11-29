@@ -166,8 +166,10 @@ export default function FormResponsesTab({
       {!isLoading && !isError && data && rows.length === 0 && (
         <EmptyState
           icon={Inbox}
-          title={department ? tWork("noMatchingSubmissions") : tWork("noSubmissionsYet")}
-          description={department ? tWork("noMatchingFiltersDesc") : tWork("noSubmissionsDesc")}
+          title={data.suppressed ? tWork("individualResponsesHidden") : department ? tWork("noMatchingSubmissions") : tWork("noSubmissionsYet")}
+          description={data.suppressed
+            ? tWork("individualResponsesHiddenDesc", { min: data.min_group_size ?? 5 })
+            : department ? tWork("noMatchingFiltersDesc") : tWork("noSubmissionsDesc")}
           action={
             department ? (
               <Button

@@ -110,12 +110,11 @@ export const userApi = baseApi.injectEndpoints({
     /** ---------------------------
      * RESET USER PASSWORD
      * --------------------------- */
-    resetUserPassword: builder.mutation<{ message: string }, string>({
+    resetUserPassword: builder.mutation<{ email_delivered: boolean }, string>({
       query: (id) => ({
         url: `/users/${id}/reset-password`,
         method: "POST",
       }),
-      transformResponse: (response: any) => response,
       invalidatesTags: ["User"],
     }),
 

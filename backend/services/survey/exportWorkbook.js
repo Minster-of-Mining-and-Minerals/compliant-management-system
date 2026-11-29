@@ -2,6 +2,7 @@
 
 const ExcelJS = require("exceljs");
 const { computeResults } = require("./resultsService");
+const { filterIndividualResponses, reportingDefinition } = require("./reportingPrivacy");
 const { allQuestions } = require("./surveyDefinition");
 
 /**
@@ -45,6 +46,7 @@ const buildResultsWorkbook = async ({ survey, round, definition, responses, depa
   workbook.creator = "Complaint Management System";
   workbook.created = new Date();
 
+  definition = reportingDefinition(definition, true);
   const results = computeResults(definition, responses);
 
   /* ---------- Summary ---------- */
@@ -163,16 +165,19 @@ const buildResultsWorkbook = async ({ survey, round, definition, responses, depa
     const textQuestions = allQuestions(definition).filter((q) => q.type === "text");
     const isInternal = survey.audience === "internal";
     const answerRows = [];
-    for (const r of responses) {
-      for (const a of r.answers) {
-        const q = textQuestions.find((x) => x.key === a.question_key);
-        if (!q || !a.value_text) continue;
+    for (const question of textQuestions) {
+      const answered = responses.filter((response) =>
+        response.answers.some((answer) => answer.question_key === question.key && answer.value_text),
+      );
+      for (const response of filterIndividualResponses(answered)) {
+        const answer = response.answers.find(
+          (entry) => entry.question_key === question.key && entry.value_text,
+        );
         answerRows.push({
-          question: q.label.en,
-          text: a.value_text,
-          // Internal: month only, so a date cannot point to a person
-          period: isInternal ? String(r.submitted_on).slice(0, 7) : r.submitted_on,
-          department: r.sector_node_id ? departmentNames.get(r.sector_node_id)?.name || "" : "",
+          question: question.label.en,
+          text: answer.value_text,
+          period: isInternal ? String(response.submitted_on).slice(0, 7) : response.submitted_on,
+          department: response.sector_node_id ? departmentNames.get(response.sector_node_id)?.name || "" : "",
         });
       }
     }

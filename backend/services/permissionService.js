@@ -10,16 +10,21 @@ const loadUserAuthContext = async (userId) => {
       {
         model: Role,
         as: "roles",
-        through: { attributes: [] },
+        where: { is_active: true },
+        required: false,
+        through: { attributes: [], where: { is_active: true } },
         include: [
           {
             model: RolePermission,
             as: "rolePermissions",
+            where: { is_active: true },
+            required: false,
             include: [
               {
                 model: Permission,
                 as: "permission",
-                attributes: ["resource", "action"],
+                where: { is_active: true },
+                attributes: ["permission_id", "resource", "action"],
               },
             ],
           },
@@ -29,26 +34,27 @@ const loadUserAuthContext = async (userId) => {
   });
 
   if (!user) {
-    return { permissions: [], roles: [], isGlobalAdmin: false };
+    return { permissions: [], permissionRecords: [], roles: [], isGlobalAdmin: false };
   }
 
-  const permissions = new Set();
+  const permissionRecords = new Map();
   const roles = new Set();
+  const isGlobalAdmin = !user.sector_node_id;
+  const hasOrganizationAccess = isGlobalAdmin && !user.department_id;
 
   for (const role of user.roles || []) {
     roles.add(role.name);
     for (const rp of role.rolePermissions || []) {
-      if (rp.permission?.resource && rp.permission?.action) {
-        permissions.add(`${rp.permission.resource}:${rp.permission.action}`);
+      const permission = rp.permission;
+      if (permission && (hasOrganizationAccess || permission.resource !== "audit_log")) {
+        permissionRecords.set(`${permission.resource}:${permission.action}`, permission);
       }
     }
   }
 
-  // Global admin: no sector restriction (same rule as AccessService)
-  const isGlobalAdmin = !user.sector_node_id;
-
   return {
-    permissions: [...permissions],
+    permissions: [...permissionRecords.keys()],
+    permissionRecords: [...permissionRecords.values()],
     roles: [...roles],
     isGlobalAdmin,
   };

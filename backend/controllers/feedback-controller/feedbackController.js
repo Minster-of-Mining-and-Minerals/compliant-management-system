@@ -5,6 +5,7 @@ const NotificationService = require("../../services/notificationService");
 const AccessService = require("../../services/accessService");
 const { v4: uuidv4, validate: isUuid } = require("uuid");
 const { Op } = require("sequelize");
+const { escapeCsv } = require("../../utils/csv");
 
 // =========== Create Feedback ===========
 const createFeedback = async (req, res) => {
@@ -79,93 +80,86 @@ const createFeedback = async (req, res) => {
   }
 };
 
+const feedbackQueryScope = async (query, userId) => {
+  const { sector_node_id, min_rating, max_rating, start_date, end_date, search } = query;
+  const { isAdmin, accessSectorIds } =
+    await AccessService.getUserAccessSectors(userId);
+
+  const whereClause = {
+    deleted_at: null,
+    [Op.and]: [],
+  };
+
+  // 🔹 Role-based filtering
+  if (!isAdmin) {
+    whereClause[Op.and].push({
+      sector_node_id: { [Op.in]: accessSectorIds },
+    });
+  }
+
+  // 🔹 Sector + descendants filtering
+  if (sector_node_id) {
+    const requestedIds = [
+      sector_node_id,
+      ...(await AccessService.getDescendantSectorNodeIds(sector_node_id)),
+    ];
+
+    whereClause[Op.and].push({
+      sector_node_id: { [Op.in]: requestedIds },
+    });
+  }
+
+  // 🔹 Rating filter
+  if (min_rating || max_rating) {
+    const ratingFilter = {};
+    if (min_rating) ratingFilter[Op.gte] = parseInt(min_rating);
+    if (max_rating) ratingFilter[Op.lte] = parseInt(max_rating);
+    whereClause.rating = ratingFilter;
+  }
+
+  // 🔹 Date filter
+  if (start_date || end_date) {
+    const dateFilter = {};
+    if (start_date) dateFilter[Op.gte] = new Date(start_date);
+    if (end_date) dateFilter[Op.lte] = new Date(end_date);
+    whereClause.created_at = dateFilter;
+  }
+
+  // 🔹 Search filter (FIXED)
+  if (search) {
+    whereClause[Op.and].push({
+      [Op.or]: [
+        { full_name: { [Op.iLike]: `%${search}%` } },
+        { feedback: { [Op.iLike]: `%${search}%` } },
+        sequelize.where(
+          sequelize.col("sectorNode.name"),
+          { [Op.iLike]: `%${search}%` }
+        ),
+      ],
+    });
+  }
+
+  // 🔹 Include config (IMPORTANT FIX)
+  const includeConfig = [
+    {
+      model: SectorNode,
+      as: "sectorNode",
+      attributes: ["sector_node_id", "name"],
+      required: !!search, // 🔥 ensures JOIN when searching
+    },
+  ];
+
+  return { whereClause, includeConfig };
+};
+
 // =========== Get all feedbacks ===========
 const getFeedbacks = async (req, res) => {
   try {
-    const {
-      sector_node_id,
-      min_rating,
-      max_rating,
-      start_date,
-      end_date,
-      search,
-      sort_by = "created_at",
-      sort_order = "DESC",
-      page = 1,
-      limit = 10,
-    } = req.query;
-
+    const { search, sort_by = "created_at", sort_order = "DESC", page = 1, limit = 10 } = req.query;
     const offset = (parseInt(page) - 1) * parseInt(limit);
     const limitInt = parseInt(limit);
+    const { whereClause, includeConfig } = await feedbackQueryScope(req.query, req.user.user_id);
 
-    const user_id = req.user?.user_id;
-    const { isAdmin, accessSectorIds } =
-      await AccessService.getUserAccessSectors(user_id);
-
-    const whereClause = {
-      [Op.and]: [],
-    };
-
-    // 🔹 Role-based filtering
-    if (!isAdmin) {
-      whereClause[Op.and].push({
-        sector_node_id: { [Op.in]: accessSectorIds },
-      });
-    }
-
-    // 🔹 Sector + descendants filtering
-    if (sector_node_id) {
-      const requestedIds = [
-        sector_node_id,
-        ...(await AccessService.getDescendantSectorNodeIds(sector_node_id)),
-      ];
-
-      whereClause[Op.and].push({
-        sector_node_id: { [Op.in]: requestedIds },
-      });
-    }
-
-    // 🔹 Rating filter
-    if (min_rating || max_rating) {
-      const ratingFilter = {};
-      if (min_rating) ratingFilter[Op.gte] = parseInt(min_rating);
-      if (max_rating) ratingFilter[Op.lte] = parseInt(max_rating);
-      whereClause.rating = ratingFilter;
-    }
-
-    // 🔹 Date filter
-    if (start_date || end_date) {
-      const dateFilter = {};
-      if (start_date) dateFilter[Op.gte] = new Date(start_date);
-      if (end_date) dateFilter[Op.lte] = new Date(end_date);
-      whereClause.created_at = dateFilter;
-    }
-
-    // 🔹 Search filter (FIXED)
-    if (search) {
-      whereClause[Op.and].push({
-        [Op.or]: [
-          { full_name: { [Op.iLike]: `%${search}%` } },
-          { feedback: { [Op.iLike]: `%${search}%` } },
-          sequelize.where(
-            sequelize.col("sectorNode.name"),
-            { [Op.iLike]: `%${search}%` }
-          ),
-        ],
-      });
-    }
-
-    // 🔹 Include config (IMPORTANT FIX)
-    const includeConfig = [
-      {
-        model: SectorNode,
-        as: "sectorNode",
-        attributes: ["sector_node_id", "name"],
-        required: !!search, // 🔥 ensures JOIN when searching
-      },
-    ];
-
-    // 🔹 Main query
     const { count, rows: feedbacks } = await Feedback.findAndCountAll({
       where: whereClause,
       include: includeConfig,
@@ -222,6 +216,33 @@ const getFeedbacks = async (req, res) => {
     });
   }
 };
+const exportFeedback = async (req, res) => {
+  try {
+    const { sort_by = "created_at", sort_order = "DESC" } = req.query;
+    const { whereClause, includeConfig } = await feedbackQueryScope(req.query, req.user.user_id);
+    const rows = await Feedback.findAll({
+      where: whereClause,
+      include: includeConfig,
+      attributes: ["created_at", "rating", "feedback"],
+      order: [[sort_by, sort_order], ["feedback_id", "ASC"]],
+    });
+    const lines = [["Date", "Sector", "Rating", "Feedback"].join(",")];
+    for (const row of rows) {
+      lines.push([
+        row.created_at.toISOString(), row.sectorNode?.name, row.rating, row.feedback,
+      ].map(escapeCsv).join(","));
+    }
+    return res.set({
+      "Cache-Control": "private, no-store",
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": 'attachment; filename="feedback.csv"',
+    }).send("\uFEFF" + lines.join("\r\n"));
+  } catch (error) {
+    console.error("Could not export feedback:", error);
+    return res.status(500).json({ success: false, message: "Could not export feedback." });
+  }
+};
+
 // const getFeedbacks = async (req, res) => {
 //   try {
 //     const {
@@ -347,6 +368,9 @@ const getFeedbacks = async (req, res) => {
 //   }
 // };
 
+const canAccessFeedbackSector = ({ isAdmin, accessSectorIds }, sectorId) =>
+  isAdmin || accessSectorIds.includes(sectorId);
+
 // =========== Get feedback by ID ===========
 const getFeedbackById = async (req, res) => {
   try {
@@ -370,7 +394,7 @@ const getFeedbackById = async (req, res) => {
       paranoid: true,
     });
 
-    if (!feedback) {
+    if (!feedback || feedback.deleted_at) {
       return res.status(404).json({
         success: false,
         message: "Feedback not found",
@@ -379,10 +403,9 @@ const getFeedbackById = async (req, res) => {
 
     // Role-based access check
     const user_id = req.user?.user_id;
-    const { isAdmin, accessSectorIds } = await AccessService.getUserAccessSectors(user_id);
-    const isSectorManager = accessSectorIds.includes(feedback.sector_node_id);
+    const access = await AccessService.getUserAccessSectors(user_id);
 
-    if (!isAdmin && !isSectorManager) {
+    if (!canAccessFeedbackSector(access, feedback.sector_node_id)) {
       return res.status(403).json({
         success: false,
         message: "You are not authorized to view this feedback.",
@@ -419,16 +442,28 @@ const updateFeedback = async (req, res) => {
       });
     }
 
+    const access = await AccessService.getUserAccessSectors(req.user.user_id);
     const existingFeedback = await Feedback.findByPk(feedback_id, {
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
 
-    if (!existingFeedback) {
+    if (!existingFeedback || existingFeedback.deleted_at) {
       await t.rollback();
       return res.status(404).json({
         success: false,
         message: "Feedback not found",
       });
+    }
+
+    if (!canAccessFeedbackSector(access, existingFeedback.sector_node_id)) {
+      await t.rollback();
+      return res.status(403).json({ success: false, message: "You are not authorized to change this feedback." });
+    }
+
+    if (sector_node_id !== undefined && !canAccessFeedbackSector(access, sector_node_id)) {
+      await t.rollback();
+      return res.status(403).json({ success: false, message: "You are not authorized to move feedback into that sector." });
     }
 
     // ====== Validate rating if provided ======
@@ -498,16 +533,23 @@ const deleteFeedback = async (req, res) => {
       });
     }
 
+    const access = await AccessService.getUserAccessSectors(req.user.user_id);
     const feedback = await Feedback.findByPk(feedback_id, {
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
 
-    if (!feedback) {
+    if (!feedback || feedback.deleted_at) {
       await t.rollback();
       return res.status(404).json({
         success: false,
         message: "Feedback not found",
       });
+    }
+
+    if (!canAccessFeedbackSector(access, feedback.sector_node_id)) {
+      await t.rollback();
+      return res.status(403).json({ success: false, message: "You are not authorized to change this feedback." });
     }
 
     await feedback.update({ deleted_at: new Date() }, { transaction: t });
@@ -536,7 +578,7 @@ const getFeedbackStatistics = async (req, res) => {
     const user_id = req.user?.user_id;
     const { isAdmin, accessSectorIds } = await AccessService.getUserAccessSectors(user_id);
 
-    const whereClause = {
+    const whereClause = { deleted_at: null,
       [Op.and]: [],
     };
 
@@ -635,6 +677,7 @@ const getFeedbackStatistics = async (req, res) => {
 module.exports = {
   createFeedback,
   getFeedbacks,
+  exportFeedback,
   getFeedbackById,
   updateFeedback,
   deleteFeedback,

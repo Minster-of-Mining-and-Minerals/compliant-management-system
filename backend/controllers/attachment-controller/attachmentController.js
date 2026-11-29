@@ -1,142 +1,138 @@
-const { Attachment } = require("../../models");
-const path = require("path");
-const fs = require("fs");
+"use strict";
 
-// ================================
-// UPLOAD FILES (no issue linked)
-// ================================
-const uploadFiles = async (req, res) => {
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { validate: isUuid } = require("uuid");
+const { sequelize, Attachment } = require("../../models");
+const {
+  issueAttachmentToken,
+  allowsAttachmentToken,
+  attachmentPayload,
+  findLinkedAttachments,
+  mayClaimAttachments,
+  resolveAttachmentPath,
+} = require("../../services/attachmentAccess");
+
+const uploadDirectory = path.resolve(__dirname, "../../uploads/attachments");
+const inlineTypes = new Map([
+  [".jpg", "image/jpeg"], [".jpeg", "image/jpeg"], [".png", "image/png"],
+  [".pdf", "application/pdf"],
+]);
+
+const removeFile = async (filePath) => {
   try {
-    // Check if files exist
-    if (!req.files || req.files.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "No files uploaded",
-      });
-    }
-
-    // Create upload directory if it doesn't exist
-    const uploadDir = path.join("uploads", "attachments");
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-
-    const uploadedFiles = [];
-
-    for (const file of req.files) {
-      const newPath = path.join(uploadDir, file.filename);
-      fs.copyFileSync(file.path, newPath);
-      fs.unlinkSync(file.path);
-
-      // Build the record data
-      const recordData = {
-        file_name: file.filename,
-        file_path: newPath,
-        created_at: new Date(),
-      };
-
-      // Only add uploaded_by if req.user exists
-      if (req.user && req.user.user_id) {
-        recordData.uploaded_by = req.user.user_id;
-      }
-
-      // Save entry in Attachment table
-      const record = await Attachment.create(recordData);
-
-      uploadedFiles.push({
-        attachment_id: record.attachment_id,
-        file_name: record.file_name,
-        file_path: record.file_path,
-      });
-    }
-
-    return res.status(201).json({
-      success: true,
-      message: "Files uploaded successfully",
-      attachments: uploadedFiles,
-    });
+    await fs.unlink(filePath);
   } catch (error) {
-    console.error("Upload error:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error uploading files",
-      error: error.message,
-    });
+    if (error.code !== "ENOENT") console.error("Attachment file cleanup failed:", error.code);
   }
 };
 
-// ================================
-// DELETE FILE BY ATTACHMENT ID
-// ================================
-const deleteAttachment = async (req, res) => {
+const uploadFiles = async (req, res) => {
+  if (!req.files?.length) {
+    return res.status(400).json({ success: false, message: "No files uploaded" });
+  }
+
+  const movedPaths = [];
   try {
-    const { attachment_id } = req.params;
+    await fs.mkdir(uploadDirectory, { recursive: true });
+    const attachments = await sequelize.transaction(async (transaction) => {
+      const uploaded = [];
+      for (const file of req.files) {
+        const destination = path.join(uploadDirectory, file.filename);
+        await fs.rename(file.path, destination);
+        movedPaths.push(destination);
+        const record = await Attachment.create({
+          file_name: file.filename,
+          file_path: path.join("uploads", "attachments", file.filename),
+          uploaded_by: req.user?.user_id ?? null,
+        }, { transaction });
+        uploaded.push({
+          ...attachmentPayload(record),
+          claim_token: issueAttachmentToken(record.attachment_id, "claim"),
+        });
+      }
+      return uploaded;
+    });
 
-    const file = await Attachment.findByPk(attachment_id);
-    if (!file) {
-      return res.status(404).json({
-        success: false,
-        message: "Attachment not found",
-      });
-    }
+    return res.status(201).json({ success: true, message: "Files uploaded successfully", attachments });
+  } catch (error) {
+    await Promise.all([...movedPaths, ...req.files.map((file) => file.path)].map(removeFile));
+    console.error("Attachment upload failed:", error);
+    return res.status(500).json({ success: false, message: "Error uploading files" });
+  }
+};
 
-    if (fs.existsSync(file.file_path)) {
-      fs.unlinkSync(file.file_path);
-    }
+const deleteAttachment = async (req, res) => {
+  const { attachment_id } = req.params;
+  if (!isUuid(attachment_id)) return res.sendStatus(404);
 
-    await file.destroy();
+  try {
+    const removed = await sequelize.transaction(async (transaction) => {
+      if (!(await mayClaimAttachments([attachment_id], {
+        userId: req.user?.user_id,
+        claims: { [attachment_id]: req.body?.claim_token },
+        transaction,
+      }))) return null;
 
-    return res.status(200).json({
+      const file = await Attachment.findByPk(attachment_id, { transaction });
+      await file.destroy({ transaction });
+      return file;
+    });
+
+    if (!removed) return res.sendStatus(404);
+    const filePath = resolveAttachmentPath(removed.file_path);
+    if (filePath) await removeFile(filePath);
+    return res.json({
       success: true,
       message: "Attachment deleted",
-      deleted_attachment: {
-        attachment_id,
-        file_name: file.file_name,
-      },
+      deleted_attachment: { attachment_id, file_name: removed.file_name },
     });
   } catch (error) {
-    console.error("Delete error:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error deleting attachment",
-      error: error.message,
-    });
+    console.error("Attachment deletion failed:", error);
+    return res.status(500).json({ success: false, message: "Error deleting attachment" });
   }
 };
 
-// ================================
-// GET ATTACHMENT LIST
-// ================================
 const getAllAttachments = async (req, res) => {
   try {
-    const attachments = await Attachment.findAll({
+    const files = await Attachment.findAll({
+      where: { uploaded_by: req.user.user_id },
       order: [["created_at", "DESC"]],
-      attributes: [
-        "attachment_id",
-        "file_name",
-        "file_path",
-        "uploaded_by",
-        "created_at",
-      ],
+      attributes: ["attachment_id", "file_name", "created_at"],
     });
-
-    return res.status(200).json({
-      success: true,
-      count: attachments.length,
-      attachments,
-    });
+    const linked = await findLinkedAttachments(files.map((file) => file.attachment_id));
+    const attachments = files.filter((file) => !linked.has(file.attachment_id)).map(attachmentPayload);
+    return res.set("Cache-Control", "private, no-store")
+      .json({ success: true, count: attachments.length, attachments });
   } catch (error) {
-    console.error("Fetch error:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error fetching attachments",
-      error: error.message,
-    });
+    console.error("Could not list attachments:", error);
+    return res.status(500).json({ success: false, message: "Error fetching attachments" });
   }
 };
 
-module.exports = {
-  uploadFiles,
-  deleteAttachment,
-  getAllAttachments,
+const downloadAttachment = async (req, res, next) => {
+  const { attachment_id } = req.params;
+  if (!isUuid(attachment_id) || !allowsAttachmentToken(req.query.token, attachment_id, "download")) {
+    return res.sendStatus(404);
+  }
+
+  try {
+    const file = await Attachment.findByPk(attachment_id);
+    const filePath = file && resolveAttachmentPath(file.file_path);
+    if (!filePath) return res.sendStatus(404);
+    const mime = inlineTypes.get(path.extname(file.file_name).toLowerCase());
+    if (!mime) res.attachment(file.file_name);
+    return res
+      .set("Cache-Control", "private, no-store")
+      .set("Referrer-Policy", "no-referrer")
+      .set("X-Content-Type-Options", "nosniff")
+      .set("Content-Type", mime ?? "application/octet-stream")
+      .sendFile(filePath, (error) => {
+        if (error) next(error);
+      });
+  } catch (error) {
+    next(error);
+  }
 };
+
+module.exports = { uploadFiles, getAllAttachments, deleteAttachment, downloadAttachment };

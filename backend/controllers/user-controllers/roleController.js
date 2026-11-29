@@ -1,8 +1,11 @@
 // controllers/roleController.js
-const { Role, Permission, RolePermission } = require("../../models");
+const { Role, Permission, RolePermission, UserRoles } = require("../../models");
 const { v4: uuidv4 } = require("uuid");
-const { Op } = require("sequelize");
-const { Sequelize } = require("sequelize");
+const { describeChanges, recordAdminEvent } = require("../../services/adminAuditService");
+
+const permissionKey = (permission) => `${permission.resource}:${permission.action}`;
+const recordRoleEvent = (actor, action, role, transaction, details) =>
+  recordAdminEvent(actor, action, { type: "role", id: role.role_id, name: role.name }, transaction, details);
 
 const createRole = async (req, res) => {
   const t = await Role.sequelize.transaction();
@@ -34,6 +37,7 @@ const createRole = async (req, res) => {
     );
 
     // ====== Assign permissions directly to role if no sub-roles ======
+    let added = [];
     if (permission_ids && permission_ids.length > 0) {
       let permissionIds = permission_ids;
       if (typeof permissionIds === "string") {
@@ -61,15 +65,15 @@ const createRole = async (req, res) => {
         role_permission_id: uuidv4(),
         role_id: role.role_id,
         permission_id: pid,
-        assigned_by: "8993455e-312b-433f-b8d7-15491875d38a",
-        assigned_at: new Date(),
         created_at: new Date(),
         updated_at: new Date(),
       }));
 
       await RolePermission.bulkCreate(rolePermissions, { transaction: t });
+      added = validPermissions.map(permissionKey);
     }
 
+    await recordRoleEvent(req.user, "role_created", role, t, { added });
     await t.commit();
 
     // ====== Fetch role with sub-roles and permissions ======
@@ -209,6 +213,7 @@ const updateRole = async (req, res) => {
     const role = await Role.findOne({
       where: { role_id: id, is_active: true },
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
 
     if (!role) {
@@ -236,6 +241,8 @@ const updateRole = async (req, res) => {
       }
     }
 
+    const oldName = role.name;
+    const descriptionChanged = Boolean(description && description !== role.description);
     await role.update(
       {
         name: name || role.name,
@@ -247,13 +254,8 @@ const updateRole = async (req, res) => {
 
     // CASE 2: If NO sub_roles, allow assigning direct permissions
     // ==========================================================
-    if (Array.isArray(permission_ids) && permission_ids.length > 0) {
-      // Soft delete old direct role permissions
-      await RolePermission.update(
-        { is_active: false, updated_at: new Date() },
-        { where: { role_id: id }, transaction: t }
-      );
-
+    let changes = { added: [], removed: [] };
+    if (Array.isArray(permission_ids)) {
       // Validate permissions
       const validPerms = await Permission.findAll({
         where: { permission_id: permission_ids },
@@ -268,19 +270,32 @@ const updateRole = async (req, res) => {
         });
       }
 
-      // Assign new permissions directly to the role
-      const rolePerms = permission_ids.map((pid) => ({
-        role_permission_id: uuidv4(),
-        role_id: id,
-        permission_id: pid,
-        is_active: true,
-        created_at: new Date(),
-        updated_at: new Date(),
-      }));
-
-      await RolePermission.bulkCreate(rolePerms, { transaction: t });
+      const previous = await RolePermission.findAll({
+        where: { role_id: id, is_active: true },
+        include: [{ model: Permission, as: "permission", required: true }],
+        transaction: t,
+      });
+      const previousIds = previous.map((grant) => grant.permission_id);
+      const ids = describeChanges(previousIds, permission_ids);
+      if (ids.removed.length) {
+        await RolePermission.update(
+          { is_active: false },
+          { where: { role_id: id, permission_id: ids.removed, is_active: true }, transaction: t },
+        );
+      }
+      if (ids.added.length) {
+        await RolePermission.bulkCreate(ids.added.map((permission_id) => ({
+          role_id: id, permission_id,
+        })), { transaction: t });
+      }
+      changes = describeChanges(previous.map((grant) => permissionKey(grant.permission)), validPerms.map(permissionKey));
     }
 
+    if (oldName !== role.name || descriptionChanged || changes.added.length || changes.removed.length) {
+      await recordRoleEvent(req.user, "role_updated", role, t, {
+        ...changes, ...(oldName !== role.name && { previous_name: oldName }), description_changed: descriptionChanged,
+      });
+    }
     await t.commit();
 
     //  Fetch updated role details
@@ -326,6 +341,7 @@ const deleteRole = async (req, res) => {
         is_active: true,
       },
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
 
     if (!role) {
@@ -337,7 +353,7 @@ const deleteRole = async (req, res) => {
     }
 
     // Check if role is being used in project user roles
-    const roleInUse = await UserRole.findOne({
+    const roleInUse = await UserRoles.findOne({
       where: {
         role_id: id,
         is_active: true,
@@ -363,6 +379,9 @@ const deleteRole = async (req, res) => {
       { transaction: t }
     );
 
+    await recordRoleEvent(req.user, "role_deactivated", role, t, {
+      changes: [{ field: "active", before: true, after: false }],
+    });
     await t.commit();
 
     return res.status(200).json({

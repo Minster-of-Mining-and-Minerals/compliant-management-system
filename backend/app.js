@@ -114,7 +114,10 @@ app.use(
 app.use(bodyParser.json({ limit: "10mb" }));
 app.use(bodyParser.urlencoded({ extended: true, limit: "10mb" }));
 
-// ===========Serve static files (PDFs, uploads)=====================
+// Uploaded files are served only through the attachment download endpoint.
+app.use("/uploads", (req, res) => res.sendStatus(404));
+
+// ===========Serve bundled public files=====================
 app.use(
   express.static(path.join(__dirname, "public"), {
     setHeaders: (res, filePath) => {
@@ -124,17 +127,6 @@ app.use(
       if (filePath.endsWith(".pdf")) {
         res.set("Content-Disposition", "inline");
       }
-    },
-  }),
-);
-
-app.use(
-  "/uploads",
-  express.static(path.join(__dirname, "uploads"), {
-    setHeaders: (res, filePath) => {
-      res.set("Access-Control-Allow-Origin", "*");
-      res.set("Access-Control-Allow-Methods", "GET,HEAD,OPTIONS");
-      res.set("Access-Control-Allow-Headers", "Content-Type");
     },
   }),
 );
@@ -195,6 +187,7 @@ app.get("/api/captcha/challenge", captchaChallengeLimiter, getCaptchaChallenge);
 // ================== API Routes go here ==================
 
 app.use("/api/users", userRoute);
+app.use("/api/admin-audit", require("./routers/user-routes/adminAuditRoutes"));
 app.use("/api/roles", roleRoute);
 app.use("/api/user-roles", userRoleRoute);
 app.use("/api/auth", authRoute);

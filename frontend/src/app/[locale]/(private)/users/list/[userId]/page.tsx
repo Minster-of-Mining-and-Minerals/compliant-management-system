@@ -4,6 +4,7 @@ import { useParams } from "next/navigation"
 import { useGetUserByIdQuery } from "@/redux/api/userApi"
 import { formatDateTime } from "@/utils/date";
 import { User2Icon } from "lucide-react";
+import { ResourceActivityHistory } from "@/features/audit/ResourceActivityHistory";
 
 const UserViewPage = () => {
     const { userId } = useParams()
@@ -88,6 +89,7 @@ const UserViewPage = () => {
                     </div>
                 </div>
 
+                <ResourceActivityHistory type="user" id={mappedUser.id} />
             </div>
         </div>
 

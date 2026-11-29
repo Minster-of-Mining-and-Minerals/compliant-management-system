@@ -12,6 +12,7 @@ export interface Complaint {
   complaint_id: string;
   ticketing_code: string;
   description: string;
+  request?: string;
   status:
     | "pending"
     | "under_review"
@@ -63,7 +64,7 @@ export interface CreateComplaintPayload {
   phone_number?: string;
   category_id: string;
   sector_node_id: string;
-  department_id: string;
+  department_id?: string;
   description: string;
   concern_to_user_name: string;
   request: string;
@@ -72,7 +73,8 @@ export interface CreateComplaintPayload {
   is_anonymous?: boolean;
   captcha_token?: string;
   ip_address?: string;
-  attachment_ids?: string;
+  attachment_ids?: string[];
+  attachment_claims?: Record<string, string>;
   /** One-time "I am not a robot" (ALTCHA) token; checked and removed by the server */
   altcha?: string;
 }
@@ -108,10 +110,12 @@ export interface UpdateComplaintPayload {
 
 export interface ConfirmResolutionDto {
   complaint_id: string;
+  resolution_id?: string;
 }
 
 export interface RejectResolutionDto {
   complaint_id: string;
+  resolution_id?: string;
   reason?: string;
 }
 

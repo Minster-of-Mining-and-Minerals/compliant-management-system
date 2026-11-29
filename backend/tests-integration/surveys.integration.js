@@ -17,6 +17,7 @@ process.env.NODE_ENV = process.env.NODE_ENV || "development";
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("crypto");
+const fs = require("node:fs/promises");
 const path = require("path");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
@@ -287,7 +288,7 @@ describe("public survey", () => {
 
 /* ---------------- results: anonymity rules ---------------- */
 
-describe("results never reveal small groups", () => {
+describe("survey reporting privacy", () => {
   before(async () => {
     ctx.resRound = await createRound("external_satisfaction", "closed");
     // 12 at sector A (10 male, 2 female); 3 at sector B
@@ -296,37 +297,29 @@ describe("results never reveal small groups", () => {
     for (let i = 0; i < 3; i++) await insertResponse(ctx.resRound, { dept: ctx.sectorB, gender: "male", rating: 3 });
   });
 
-  const hiddenCarryNumbers = (groups) => groups.filter((g) => g.hidden && (g.n !== null || g.index !== null || g.average !== null));
 
-  it("shows no scores at all under 5 responses", async () => {
+
+  it("keeps aggregate results available and hides individual responses under five", async () => {
     const small = await createRound("external_satisfaction", "closed");
     for (let i = 0; i < 4; i++) await insertResponse(small, { dept: ctx.sectorA });
-    const res = await call("GET", `/surveys/rounds/${small.round_id}/results`, { token: ctx.adminToken });
-    assert.equal(res.json.data.suppressed, true);
-    assert.deepEqual(res.json.data.statements, []);
-    assert.equal(res.json.data.overall, null);
+    const aggregate = await call("GET", `/surveys/rounds/${small.round_id}/results`, { token: ctx.adminToken });
+    assert.equal(aggregate.status, 200, aggregate.text);
+    assert.equal(aggregate.json.data.suppressed, false);
+
+    const individual = await call("GET", `/surveys/rounds/${small.round_id}/submissions`, { token: ctx.adminToken });
+    assert.equal(individual.status, 200, individual.text);
+    assert.equal(individual.json.suppressed, true);
+    assert.deepEqual(individual.json.data, []);
   });
 
-  it("hides small groups with no numbers, plus a second group when only one is small", async () => {
-    const res = await call("GET", `/surveys/rounds/${ctx.resRound.round_id}/results?groupBy=gender`, { token: ctx.adminToken });
-    const { breakdown, byDepartment } = res.json.data;
-    assert.deepEqual(hiddenCarryNumbers(breakdown.groups), []);
-    assert.deepEqual(hiddenCarryNumbers(byDepartment), []);
-    const female = breakdown.groups.find((g) => g.value === "female");
-    const male = breakdown.groups.find((g) => g.value === "male");
-    assert.equal(female.hidden, true);
-    assert.equal(female.hiddenReason, "small_group");
-    // only one gender group is small, so the other one is hidden too
-    assert.equal(male.hidden, true);
-    assert.equal(male.hiddenReason, "protects_another_group");
-    if (ctx.sectorB) assert.equal(byDepartment.find((d) => d.sectorNodeId === ctx.sectorB).hidden, true);
-  });
-
-  it("a department filter that leaves fewer than 5 responses shows no scores", async () => {
+  it("protects small departments even in an unfiltered submissions view", async () => {
     if (!ctx.sectorB) return;
-    const res = await call("GET", `/surveys/rounds/${ctx.resRound.round_id}/results?department=${ctx.sectorB}&groupBy=gender`, { token: ctx.adminToken });
-    assert.equal(res.json.data.suppressed, true);
-    assert.equal(res.json.data.breakdown, null);
+    const all = await call("GET", `/surveys/rounds/${ctx.resRound.round_id}/submissions`, { token: ctx.adminToken });
+    assert.equal(all.status, 200, all.text);
+    assert.equal(all.json.meta.total, 12);
+    const filtered = await call("GET", `/surveys/rounds/${ctx.resRound.round_id}/submissions?department=${ctx.sectorB}`, { token: ctx.adminToken });
+    assert.equal(filtered.status, 200, filtered.text);
+    assert.equal(filtered.json.suppressed, true);
   });
 
   it("written answers cannot be filtered by a demographic group", async () => {
@@ -336,17 +329,18 @@ describe("results never reveal small groups", () => {
     assert.equal(filtered.json.meta.total, all.json.meta.total);
   });
 
-  it("the Excel export follows the same rules", async () => {
+  it("suppresses narrow searches and applies the same policy to individual exports", async () => {
+    const answers = await call("GET", `/surveys/rounds/${ctx.resRound.round_id}/answers?question=problems&search=text%200`, { token: ctx.adminToken });
+    assert.equal(answers.status, 200, answers.text);
+    assert.equal(answers.json.suppressed, true);
+    const json = await call("GET", `/surveys/rounds/${ctx.resRound.round_id}/export?format=json`, { token: ctx.adminToken });
+    assert.equal(json.status, 200, json.text);
+    assert.equal(json.json.responses.length, 12);
     const res = await fetch(`${BASE}/surveys/rounds/${ctx.resRound.round_id}/export`, { headers: { authorization: `Bearer ${ctx.adminToken}` } });
     assert.equal(res.status, 200);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(Buffer.from(await res.arrayBuffer()));
-    const groups = [];
-    wb.getWorksheet("Groups").eachRow((row, i) => { if (i > 1) groups.push(row.values.slice(1)); });
-    for (const row of groups.filter((r) => String(r[2]).startsWith("Hidden"))) {
-      assert.ok(row[3] === undefined || row[3] === "", `hidden group has an index: ${JSON.stringify(row)}`);
-    }
-    assert.ok(groups.some((r) => r[1] === "Female" && String(r[2]).startsWith("Hidden")));
+    assert.equal(wb.getWorksheet("Written answers").rowCount, 11);
   });
 });
 
@@ -398,8 +392,18 @@ describe("staff survey", () => {
     assert.equal(resp.sector_node_id, null);
   });
 
-  it("staff written answers show the month only, never the date", async () => {
-    const res = await call("GET", `/surveys/rounds/${ctx.intRound.round_id}/answers?question=improvement_suggestions`, { token: ctx.adminToken });
+  it("staff written answers show the month only after reaching the response minimum", async () => {
+    const round = await createRound("internal_satisfaction", "closed");
+    for (let i = 0; i < 5; i++) {
+      const response = await db.SurveyResponse.create({
+        round_id: round.round_id, version_id: round.version_id,
+        submitted_on: "2027-01-15", channel: "staff",
+      });
+      await db.SurveyAnswer.create({
+        response_id: response.response_id, question_key: "improvement_suggestions", value_text: `${TAG} suggestion ${i}`,
+      });
+    }
+    const res = await call("GET", `/surveys/rounds/${round.round_id}/answers?question=improvement_suggestions`, { token: ctx.adminToken });
     assert.equal(res.status, 200);
     assert.match(res.json.data[0].period, /^\d{4}-\d{2}$/);
   });
@@ -457,6 +461,146 @@ describe("user secrets (security fix)", () => {
       const res = await call("GET", url, { token: ctx.adminToken });
       assert.equal(res.status, 200, url);
       assert.ok(!/"password"|"otp"|"otp_expiry"/.test(res.text), `secret field in ${url}`);
+    }
+  });
+});
+
+/* ---------------- complaint lifecycle and protected attachments ---------------- */
+
+describe("reopened complaints", () => {
+  it("preserves both resolutions and rejects a decision on the older one", async () => {
+    const owner = await createUser("case-owner", { permissions: [["complaint", "read_own"]] });
+    const ownerToken = tokenFor(owner.user_id);
+    const [type, category] = await Promise.all([
+      db.UserType.findOne({ where: { name: "external" } }),
+      db.ComplaintCategory.findOne({ where: { type: "external" } }),
+    ]);
+    const ticket = `${TAG}-RESOLUTION`.toUpperCase();
+    const complaint = await db.Complaint.create({
+      ticketing_code: ticket, compliant_type_id: type.user_type_id, compliant_user_id: owner.user_id,
+      category_id: category.category_id, description: "Test case description", request: "Resolve the problem",
+      accepted_by_user_id: ctx.staff.user_id, status: "in_progress",
+    });
+    try {
+      const resolve = (reason) => call("POST", "/complaint-resolutions", {
+        token: ctx.adminToken, body: { complaint_id: complaint.complaint_id, reason },
+      });
+      const first = await resolve("First attempt at resolving the complaint");
+      assert.equal(first.status, 201, first.text);
+      const reject = await call("POST", "/complaints/reject-resolution", {
+        token: ownerToken,
+        body: { complaint_id: complaint.complaint_id, resolution_id: first.json.data.resolution_id },
+      });
+      assert.equal(reject.status, 200, reject.text);
+      assert.equal(reject.json.data.status, "in_progress");
+
+      const second = await resolve("Second attempt at resolving the complaint");
+      assert.equal(second.status, 201, second.text);
+      const confirm = (resolution_id) => call("POST", "/complaints/confirm-resolution", {
+        token: ownerToken, body: { complaint_id: complaint.complaint_id, resolution_id },
+      });
+      assert.equal((await confirm(first.json.data.resolution_id)).status, 409);
+      const closed = await confirm(second.json.data.resolution_id);
+      assert.equal(closed.status, 200, closed.text);
+      assert.equal(closed.json.data.status, "closed");
+
+      const track = await call("GET", `/complaints/ticketing_code/${ticket}`);
+      assert.equal(track.status, 200, track.text);
+      assert.deepEqual(track.json.data.resolution.map((entry) => entry.resolution_id), [
+        first.json.data.resolution_id, second.json.data.resolution_id,
+      ]);
+    } finally {
+      await db.Notification.destroy({ where: { related_entity_id: complaint.complaint_id } });
+      await complaint.destroy({ force: true });
+    }
+  });
+});
+
+describe("attachment and feedback permissions", () => {
+  it("downloads only with a scoped grant and allows only the uploader to delete an unlinked file", async () => {
+    const uploads = new FormData();
+    uploads.append("files", new Blob(["attachment fixture"], { type: "text/csv" }), "fixture.csv");
+    const response = await fetch(`${BASE}/attachments`, { method: "POST", body: uploads });
+    const body = await response.json();
+    assert.equal(response.status, 201, JSON.stringify(body));
+    const attachment = body.attachments[0];
+    try {
+      const link = new URL(attachment.file_path, BASE).href;
+      assert.equal((await fetch(new URL(`/uploads/attachments/${attachment.file_name}`, BASE))).status, 404);
+      const download = await fetch(link);
+      assert.equal(download.status, 200);
+      assert.equal(await download.text(), "attachment fixture");
+      assert.equal((await call("GET", `/attachments/${attachment.attachment_id}/file?token=${attachment.claim_token}`)).status, 404);
+      assert.equal((await call("DELETE", `/attachments/${attachment.attachment_id}`, { token: ctx.plainToken })).status, 404);
+
+      const category = await db.ComplaintCategory.findOne({ where: { type: "external" } });
+      const complaintBody = {
+        category_id: category.category_id,
+        sector_node_id: ctx.sectorA,
+        description: "Public complaint with an evidence attachment",
+        is_anonymous: true,
+        attachment_ids: [attachment.attachment_id],
+      };
+      const unclaimed = await call("POST", "/complaints", { body: { ...complaintBody, altcha: await captcha() } });
+      assert.equal(unclaimed.status, 400, unclaimed.text);
+      const submitted = await call("POST", "/complaints", {
+        body: {
+          ...complaintBody,
+          altcha: await captcha(),
+          attachment_claims: { [attachment.attachment_id]: attachment.claim_token },
+        },
+      });
+      assert.equal(submitted.status, 201, submitted.text);
+      const { complaint_id, ticketing_code } = submitted.json.data;
+      try {
+        const tracked = await call("GET", `/complaints/ticketing_code/${ticketing_code}`);
+        assert.equal(tracked.status, 200, tracked.text);
+        const protectedUrl = tracked.json.data.attachments[0].attachment.file_path;
+        assert.equal((await fetch(new URL(protectedUrl, BASE))).status, 200);
+        const used = await call("DELETE", `/attachments/${attachment.attachment_id}`, { body: { claim_token: attachment.claim_token } });
+        assert.equal(used.status, 404);
+      } finally {
+        await db.Notification.destroy({ where: { related_entity_id: complaint_id } });
+        await db.Complaint.destroy({ where: { complaint_id }, force: true });
+      }
+    } finally {
+      const deleted = await call("DELETE", `/attachments/${attachment.attachment_id}`, { body: { claim_token: attachment.claim_token } });
+      assert.equal(deleted.status, 200, deleted.text);
+      const file = path.join(__dirname, "../uploads/attachments", path.basename(attachment.file_name));
+      assert.equal(await fs.stat(file).then(() => true, () => false), false);
+    }
+  });
+
+  it("checks feedback write and export permissions and excludes deleted rows", async () => {
+    const reader = await createUser("feedback-reader", { permissions: [["feedback", "read"]] });
+    const writer = await createUser("feedback-sector-writer", {
+      permissions: [["feedback", "update"], ["feedback", "delete"]],
+    });
+    await writer.update({ sector_node_id: ctx.sectorB || ctx.sectorA });
+    const writerToken = tokenFor(writer.user_id);
+    const token = tokenFor(reader.user_id);
+    const feedback = await db.Feedback.create({
+      sector_node_id: ctx.sectorA, full_name: "Fixture identity", feedback: `=${TAG} (fixture)`, rating: 4,
+    });
+    const endpoint = `/feedbacks/${feedback.feedback_id}`;
+    const exportUrl = `/feedbacks/export?search=${TAG}&min_rating=4`;
+    try {
+      assert.equal((await call("PUT", endpoint, { token, body: { rating: 5 } })).status, 403);
+      assert.equal((await call("DELETE", endpoint, { token })).status, 403);
+      assert.equal((await call("PUT", endpoint, { token: writerToken, body: { rating: 5 } })).status, 403);
+      assert.equal((await call("DELETE", endpoint, { token: writerToken })).status, 403);
+      assert.equal((await call("GET", exportUrl, { token })).status, 403);
+      const exported = await call("GET", exportUrl, { token: ctx.adminToken });
+      assert.equal(exported.status, 200, exported.text);
+      assert.match(exported.text, /Date,Sector,Rating,Feedback/);
+      assert.ok(exported.text.includes(`'=${TAG}`));
+      assert.ok(!exported.text.includes("Fixture identity"));
+      assert.equal((await call("DELETE", endpoint, { token: ctx.adminToken })).status, 200);
+      const afterDelete = await call("GET", exportUrl, { token: ctx.adminToken });
+      assert.equal(afterDelete.status, 200, afterDelete.text);
+      assert.ok(!afterDelete.text.includes(TAG));
+    } finally {
+      await feedback.destroy({ force: true });
     }
   });
 });

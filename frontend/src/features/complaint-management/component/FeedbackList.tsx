@@ -1,5 +1,9 @@
 "use client";
 
+import { getSession } from "next-auth/react";
+import { toast } from "sonner";
+import { fetchWithTimeout, resolveApiBaseUrl } from "@/utils/apiUrl";
+
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Eye, Edit, Trash } from "lucide-react";
@@ -139,6 +143,7 @@ const handleDelete = async (id: string) => {
    COMPONENT
 ----------------------------------- */
 export default function FeedbackTable() {
+    const [isExporting, setIsExporting] = useState(false);
     const [filters, setFilters] = useState({
         min_rating: "",
         max_rating: "",
@@ -227,10 +232,34 @@ export default function FeedbackTable() {
         },
         {
             label: "Export",
-            onClick: () => {
-                // TODO: Implement export functionality
-                // console.log("Export feedbacks");
+            onClick: async () => {
+                if (isExporting) return;
+                setIsExporting(true);
+                try {
+                    const session = await getSession();
+                    const query = new URLSearchParams();
+                    for (const [key, value] of Object.entries({ ...filters, search: searchQuery })) {
+                        if (value) query.set(key, value);
+                    }
+                    const response = await fetchWithTimeout(`${resolveApiBaseUrl()}/feedbacks/export?${query}`, {
+                        headers: session?.accessToken ? { authorization: `Bearer ${session.accessToken}` } : {},
+                    });
+                    if (!response.ok) throw new Error("Export failed.");
+                    const url = URL.createObjectURL(await response.blob());
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "feedback.csv";
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                } catch {
+                    toast.error("Could not export feedback.");
+                } finally {
+                    setIsExporting(false);
+                }
             },
+            disabled: isExporting,
             variant: "outline",
             permissions: ["DATA:EXPORT"],
         },

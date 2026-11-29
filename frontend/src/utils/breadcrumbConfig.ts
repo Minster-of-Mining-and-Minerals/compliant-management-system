@@ -1,5 +1,6 @@
 export interface BreadcrumbItem {
     title: string;
+    titleKey?: string;
     path: string;
 }
 
@@ -78,6 +79,7 @@ export const breadcrumbConfig: Record<string, BreadcrumbItem[]> = {
     // ================================================
     // Users Routes
     // ================================================
+    "/users/audit-log": [{ title: "Audit Logs", titleKey: "AdminAudit.title", path: "" }],
     "/users/list": [
         { title: "Users", path: "/users/list" },
     ],

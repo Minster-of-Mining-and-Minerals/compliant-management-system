@@ -5,7 +5,8 @@ export interface Attachment {
   attachment_id: string;
   file_name: string;
   file_path: string;
-  uploaded_by: string;
+  uploaded_by?: string | null;
+  claim_token?: string;
   created_at: string;
 }
 
@@ -54,14 +55,18 @@ export const attachmentApi = baseApi.injectEndpoints({
     // Delete an attachment
     deleteAttachment: builder.mutation<
       { success: boolean; message: string; deleted_attachment: Attachment },
-      string
+      string | { attachment_id: string; claim_token?: string }
     >({
-      query: (attachment_id) => ({
-        url: `/attachments/${attachment_id}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: (result, error, attachment_id) => [
-        { type: "Attachment", id: attachment_id },
+      query: (arg) => {
+        const id = typeof arg === "string" ? arg : arg.attachment_id;
+        return {
+          url: `/attachments/${id}`,
+          method: "DELETE",
+          body: typeof arg === "string" ? undefined : { claim_token: arg.claim_token },
+        };
+      },
+      invalidatesTags: (result, error, arg) => [
+        { type: "Attachment", id: typeof arg === "string" ? arg : arg.attachment_id },
       ],
     }),
   }),

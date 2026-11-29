@@ -6,11 +6,11 @@ const {
   getSectorSubtreeIds,
   userManagesDepartment,
 } = require("./sectorScopeService");
-const { isInternalRoutedComplaint } = require("./internalComplaintRoutingService");
 
 const TERMINAL_STATUSES = new Set(["resolved", "rejected", "closed"]);
 
-const isInternalComplaint = (complaint) => isInternalRoutedComplaint(complaint);
+const isInternalComplaint = (complaint) =>
+  complaint?.target_type === "person" || complaint?.target_type === "department";
 
 /**
  * Accept: external pending queue OR internal assigned (handled in acceptComplaint controller).
@@ -18,7 +18,7 @@ const isInternalComplaint = (complaint) => isInternalRoutedComplaint(complaint);
 const canAccept = (complaint) => {
   if (!complaint) return { allowed: false, reason: "Complaint not found." };
 
-  if (isInternalRoutedComplaint(complaint)) {
+  if (isInternalComplaint(complaint)) {
     return {
       allowed: false,
       reason: "Use internal accept rules for routed complaints.",
@@ -67,8 +67,8 @@ const canManageAssignment = (complaint, userId, isGlobalAdmin = false) => {
 
 const canResolve = (complaint, userId, isGlobalAdmin = false) => {
   if (!complaint) return { allowed: false, reason: "Complaint not found." };
-  if (complaint.status === "resolved") {
-    return { allowed: false, reason: "Complaint is already resolved." };
+  if (TERMINAL_STATUSES.has(complaint.status)) {
+    return { allowed: false, reason: "This complaint is already resolved or closed." };
   }
   if (complaint.compliant_user_id === userId) {
     return { allowed: false, reason: "Filers cannot resolve their own complaints." };
@@ -174,7 +174,7 @@ const canViewComplaint = async (complaint, userId, permissions = []) => {
   const canReadAll = hasPermission(permissions, "complaint", "read_all");
   const canReadOwn = hasPermission(permissions, "complaint", "read_own");
 
-  if (isInternalRoutedComplaint(complaint)) {
+  if (isInternalComplaint(complaint)) {
     if (isOwner && canReadOwn) return true;
     if (isTarget || isAssignee || isHandler) return true;
 

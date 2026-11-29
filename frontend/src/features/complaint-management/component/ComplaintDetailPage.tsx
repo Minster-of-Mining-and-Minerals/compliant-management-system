@@ -570,6 +570,7 @@ export default function ComplaintDetailPage() {
                 <div className="flex-1 p-4">
                   <FileViewer
                     fileUrl={fileViewerState.files[fileViewerState.index].url}
+                    fileName={fileViewerState.files[fileViewerState.index].name}
                   />
                 </div>
 

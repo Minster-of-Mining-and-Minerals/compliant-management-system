@@ -21,6 +21,8 @@ const { computeResults } = require("../../services/survey/resultsService");
 const { buildResultsWorkbook } = require("../../services/survey/exportWorkbook");
 const { buildDynamicCsv, buildDynamicJson } = require("../../services/survey/exportService");
 const { allQuestions } = require("../../services/survey/surveyDefinition");
+const { MIN_RESPONSE_GROUP_SIZE, reportingDefinition, reportableSectors } = require("../../services/survey/reportingPrivacy");
+const { fieldChanges, recordAdminEvent } = require("../../services/adminAuditService");
 
 const notFound = (res, message = "Not found.") => res.status(404).json({ success: false, message });
 
@@ -30,6 +32,37 @@ const latestVersion = (surveyId, transaction) =>
     order: [["version_number", "DESC"]],
     transaction,
   });
+
+const formEvent = (actor, action, survey, transaction, details) =>
+  recordAdminEvent(actor, action, { type: "form", id: survey.survey_id, name: survey.title }, transaction, details);
+
+const roundEvent = (actor, action, round, before, transaction) =>
+  recordAdminEvent(actor, action, { type: "round", id: round.round_id, name: round.name }, transaction, {
+    changes: fieldChanges({ status: before }, { status: round.status }),
+  });
+
+async function publishDefinition(survey, definition, actor, transaction) {
+  const current = await latestVersion(survey.survey_id, transaction);
+  const nextNumber = (current?.version_number ?? 0) + 1;
+  const version = await SurveyVersion.create({
+    survey_id: survey.survey_id, version_number: nextNumber,
+    definition, created_by: actor.user_id,
+  }, { transaction });
+  await formEvent(actor, "form_published", survey, transaction, {
+    changes: fieldChanges({ version: current?.version_number }, { version: nextNumber }),
+  });
+  return version;
+}
+
+async function closeOpenRounds(surveyId, actor, transaction) {
+  const rounds = await SurveyRound.findAll({
+    where: { survey_id: surveyId, status: "open" }, transaction, lock: transaction.LOCK.UPDATE,
+  });
+  for (const round of rounds) {
+    await round.update({ status: "closed", updated_at: new Date() }, { transaction });
+    await roundEvent(actor, "round_status_changed", round, "open", transaction);
+  }
+}
 
 /** Active internal staff: the denominator of the internal response rate. */
 const countActiveStaff = () =>
@@ -123,14 +156,18 @@ const createRound = async (req, res) => {
     const version = await latestVersion(survey.survey_id);
     if (!version) return res.status(409).json({ success: false, message: "This survey has no questions yet." });
 
-    const round = await SurveyRound.create({
-      survey_id: survey.survey_id,
-      version_id: version.version_id,
-      name: req.body.name,
-      opens_at: req.body.opens_at || null,
-      closes_at: req.body.closes_at || null,
-      status: "draft",
-      created_by: req.user.user_id,
+    const round = await sequelize.transaction(async (transaction) => {
+      const created = await SurveyRound.create({
+        survey_id: survey.survey_id,
+        version_id: version.version_id,
+        name: req.body.name,
+        opens_at: req.body.opens_at || null,
+        closes_at: req.body.closes_at || null,
+        status: "draft",
+        created_by: req.user.user_id,
+      }, { transaction });
+      await roundEvent(req.user, "round_created", created, null, transaction);
+      return created;
     });
     return res.status(201).json({ success: true, data: round });
   } catch (error) {
@@ -168,7 +205,9 @@ const updateRoundStatus = async (req, res) => {
         }
       }
 
+      const before = round.status;
       await round.update({ status: next, updated_at: new Date() }, { transaction });
+      await roundEvent(req.user, "round_status_changed", round, before, transaction);
       return { status: 200, body: { success: true, data: round } };
     });
     return res.status(result.status).json(result.body);
@@ -300,6 +339,21 @@ const loadResponses = async (roundId, departmentId) => {
   return responses.map((r) => r.get({ plain: true }));
 };
 
+const individualResponseWhere = (where, sectors) => ({
+  ...where,
+  sector_node_id: { [Op.or]: sectors.map(
+    (sector) => sector === null ? { [Op.is]: null } : { [Op.eq]: sector },
+  ) },
+});
+
+const hiddenResponses = (res, page, limit, suppressed) => res.json({
+  success: true,
+  suppressed,
+  min_group_size: MIN_RESPONSE_GROUP_SIZE,
+  data: [],
+  meta: { page, limit, total: 0, totalPages: 0 },
+});
+
 // GET /api/surveys/rounds/:roundId/results?groupBy=gender&department=<id>&compare=<roundId>
 const getRoundResults = async (req, res) => {
   try {
@@ -319,7 +373,8 @@ const getRoundResults = async (req, res) => {
       if (compareRound) compareWith = await loadResponses(compareRound.round_id, departmentId);
     }
 
-    const results = computeResults(round.version.definition, responses, {
+    const definition = reportingDefinition(round.version.definition);
+    const results = computeResults(definition, responses, {
       groupBy: typeof req.query.groupBy === "string" ? req.query.groupBy : undefined,
       compareWith,
     });
@@ -353,13 +408,13 @@ const getRoundResults = async (req, res) => {
         },
         compare_round: compareRound ? { round_id: compareRound.round_id, name: compareRound.name } : null,
         scale: round.version.definition.scale,
-        definition: round.version.definition,
+        definition,
         // Lets the dashboard offer "break down by" and the written-answer tabs
         questions: {
-          choice: allQuestions(round.version.definition)
+          choice: allQuestions(definition)
             .filter((q) => q.type === "single_choice")
             .map((q) => ({ key: q.key, label: q.label })),
-          text: allQuestions(round.version.definition)
+          text: allQuestions(definition)
             .filter((q) => q.type === "text")
             .map((q) => ({ key: q.key, label: q.label })),
         },
@@ -379,7 +434,7 @@ const getTextAnswers = async (req, res) => {
     const round = await loadRoundWithSurvey(req.params.roundId);
     if (!round) return notFound(res, "Round not found.");
 
-    const question = allQuestions(round.version.definition).find(
+    const question = allQuestions(reportingDefinition(round.version.definition)).find(
       (q) => q.key === req.query.question && q.type === "text",
     );
     if (!question) {
@@ -395,6 +450,19 @@ const getTextAnswers = async (req, res) => {
     const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 100) : "";
     if (search) answerWhere.value_text = { [Op.iLike]: `%${search.replace(/[%_\\]/g, "\\$&")}%` };
 
+    const counts = await SurveyAnswer.findAll({
+      where: answerWhere,
+      attributes: [
+        [sequelize.col("response.sector_node_id"), "sector_node_id"],
+        [sequelize.fn("COUNT", sequelize.fn("DISTINCT", sequelize.col("response.response_id"))), "count"],
+      ],
+      include: [{ model: SurveyResponse, as: "response", where: responseWhere, attributes: [] }],
+      group: [sequelize.col("response.sector_node_id")],
+      raw: true,
+    });
+    const sectors = reportableSectors(counts);
+    if (!sectors.length) return hiddenResponses(res, page, limit, counts.length > 0);
+
     const { rows, count } = await SurveyAnswer.findAndCountAll({
       where: answerWhere,
       attributes: ["value_text"],
@@ -402,7 +470,7 @@ const getTextAnswers = async (req, res) => {
         {
           model: SurveyResponse,
           as: "response",
-          where: responseWhere,
+          where: individualResponseWhere(responseWhere, sectors),
           attributes: ["submitted_on", "sector_node_id"],
           include: [{ model: SectorNode, as: "department", attributes: ["name", "name_am"] }],
         },
@@ -458,11 +526,12 @@ const exportRoundResults = async (req, res) => {
 
     const safe = (s) => String(s).replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-|-$/g, "");
     const format = String(req.query.format || "xlsx").toLowerCase();
+    const definition = reportingDefinition(round.version.definition, true);
 
     if (format === "csv") {
       const csv = buildDynamicCsv({
         survey: round.survey,
-        definition: round.version.definition,
+        definition,
         responses,
         departmentNames,
       });
@@ -476,7 +545,7 @@ const exportRoundResults = async (req, res) => {
       const payload = buildDynamicJson({
         survey: round.survey,
         round,
-        definition: round.version.definition,
+        definition,
         responses,
         departmentNames,
       });
@@ -489,7 +558,7 @@ const exportRoundResults = async (req, res) => {
     const workbook = await buildResultsWorkbook({
       survey: round.survey,
       round,
-      definition: round.version.definition,
+      definition,
       responses,
       departmentNames,
       departmentFilterName: departmentId ? departmentNames.get(departmentId)?.name || null : null,
@@ -541,18 +610,11 @@ const getSurveyDefinition = async (req, res) => {
 const updateSurveyDefinition = async (req, res) => {
   try {
     if (!isUuid(req.params.surveyId)) return notFound(res, "Survey not found.");
-    const survey = await Survey.findByPk(req.params.surveyId);
-    if (!survey) return notFound(res, "Survey not found.");
-
-    const current = await latestVersion(survey.survey_id);
-    const nextNumber = current ? current.version_number + 1 : 1;
-
-    const newVersion = await SurveyVersion.create({
-      survey_id: survey.survey_id,
-      version_number: nextNumber,
-      definition: req.body.definition,
-      created_by: req.user.user_id,
+    const newVersion = await sequelize.transaction(async (transaction) => {
+      const survey = await Survey.findByPk(req.params.surveyId, { transaction, lock: transaction.LOCK.UPDATE });
+      return survey && publishDefinition(survey, req.body.definition, req.user, transaction);
     });
+    if (!newVersion) return notFound(res, "Survey not found.");
 
     return res.status(201).json({
       success: true,
@@ -682,6 +744,9 @@ const createSurvey = async (req, res) => {
         },
         { transaction },
       );
+      await formEvent(req.user, "form_created", survey, transaction, {
+        changes: fieldChanges({}, { title: survey.title, audience: survey.audience, version: 1 }),
+      });
       return survey;
     });
 
@@ -725,6 +790,9 @@ const duplicateSurvey = async (req, res) => {
         },
         { transaction },
       );
+      await formEvent(req.user, "form_created", created, transaction, {
+        changes: fieldChanges({}, { title: created.title, audience: created.audience, version: 1 }),
+      });
       return created;
     });
 
@@ -739,17 +807,28 @@ const duplicateSurvey = async (req, res) => {
 const updateSurveyMetadata = async (req, res) => {
   try {
     if (!isUuid(req.params.surveyId)) return notFound(res, "Survey not found.");
-    const survey = await Survey.findByPk(req.params.surveyId);
-    if (!survey) return notFound(res, "Survey not found.");
-
-    await survey.update({
-      title: req.body.title ?? survey.title,
-      title_am: req.body.title_am !== undefined ? (req.body.title_am || null) : survey.title_am,
-      description: req.body.description !== undefined ? (req.body.description || null) : survey.description,
-      description_am: req.body.description_am !== undefined ? (req.body.description_am || null) : survey.description_am,
-      audience: req.body.audience ?? survey.audience,
-      updated_at: new Date(),
+    const survey = await sequelize.transaction(async (transaction) => {
+      const form = await Survey.findByPk(req.params.surveyId, { transaction, lock: transaction.LOCK.UPDATE });
+      if (!form) return null;
+      const snapshot = () => ({ title: form.title, title_am: form.title_am, audience: form.audience });
+      const before = snapshot();
+      const description = [form.description, form.description_am];
+      await form.update({
+        title: req.body.title ?? form.title,
+        title_am: req.body.title_am !== undefined ? (req.body.title_am || null) : form.title_am,
+        description: req.body.description !== undefined ? (req.body.description || null) : form.description,
+        description_am: req.body.description_am !== undefined ? (req.body.description_am || null) : form.description_am,
+        audience: req.body.audience ?? form.audience,
+        updated_at: new Date(),
+      }, { transaction });
+      const changes = fieldChanges(before, snapshot());
+      const descriptionChanged = description[0] !== form.description || description[1] !== form.description_am;
+      if (changes.length || descriptionChanged) {
+        await formEvent(req.user, "form_updated", form, transaction, { changes, description_changed: descriptionChanged });
+      }
+      return form;
     });
+    if (!survey) return notFound(res, "Survey not found.");
     return res.json({ success: true, data: survey });
   } catch (error) {
     console.error("updateSurveyMetadata error:", error);
@@ -769,14 +848,17 @@ const toggleArchiveSurvey = async (req, res) => {
       if (!survey) return null;
 
       const nextActive = typeof req.body?.is_active === "boolean" ? req.body.is_active : !survey.is_active;
+      const before = survey.is_active;
       await survey.update({ is_active: nextActive, updated_at: new Date() }, { transaction });
+      if (before !== nextActive) {
+        await formEvent(req.user, "form_status_changed", survey, transaction, {
+          changes: fieldChanges({ active: before }, { active: nextActive }),
+        });
+      }
 
       // Archiving closes any open collection rounds atomically; restoring never auto-reopens rounds
       if (!nextActive) {
-        await SurveyRound.update(
-          { status: "closed", updated_at: new Date() },
-          { where: { survey_id: survey.survey_id, status: "open" }, transaction },
-        );
+        await closeOpenRounds(survey.survey_id, req.user, transaction);
       }
       return survey;
     });
@@ -825,7 +907,9 @@ const startCollecting = async (req, res) => {
           lock: transaction.LOCK.UPDATE,
         });
         if (!round) return { status: 404, body: { success: false, message: "Round not found." } };
+        const before = round.status;
         await round.update({ status: "open", updated_at: new Date() }, { transaction });
+        await roundEvent(req.user, "round_status_changed", round, before, transaction);
         return { status: 200, body: { success: true, data: round, message: `${round.name} is now open.` } };
       }
 
@@ -844,6 +928,7 @@ const startCollecting = async (req, res) => {
         },
         { transaction },
       );
+      await roundEvent(req.user, "round_created", created, null, transaction);
       return { status: 201, body: { success: true, data: created, message: "Now accepting responses." } };
     });
 
@@ -865,10 +950,7 @@ const stopCollecting = async (req, res) => {
       });
       if (!survey) return null;
 
-      await SurveyRound.update(
-        { status: "closed", updated_at: new Date() },
-        { where: { survey_id: survey.survey_id, status: "open" }, transaction },
-      );
+      await closeOpenRounds(survey.survey_id, req.user, transaction);
       return survey;
     });
 
@@ -916,19 +998,18 @@ const restoreSurveyVersion = async (req, res) => {
     if (!isUuid(req.params.surveyId) || !isUuid(req.params.versionId)) {
       return notFound(res, "Version not found.");
     }
-    const target = await SurveyVersion.findOne({
-      where: { version_id: req.params.versionId, survey_id: req.params.surveyId },
+    const result = await sequelize.transaction(async (transaction) => {
+      const survey = await Survey.findByPk(req.params.surveyId, { transaction, lock: transaction.LOCK.UPDATE });
+      if (!survey) return null;
+      const target = await SurveyVersion.findOne({
+        where: { version_id: req.params.versionId, survey_id: req.params.surveyId }, transaction,
+      });
+      if (!target) return null;
+      const restored = await publishDefinition(survey, target.definition, req.user, transaction);
+      return { restored, previous: target.version_number };
     });
-    if (!target) return notFound(res, "Version not found.");
-
-    const current = await latestVersion(req.params.surveyId);
-    const nextNumber = current ? current.version_number + 1 : 1;
-    const restored = await SurveyVersion.create({
-      survey_id: req.params.surveyId,
-      version_number: nextNumber,
-      definition: target.definition,
-      created_by: req.user.user_id,
-    });
+    if (!result) return notFound(res, "Version not found.");
+    const { restored, previous } = result;
 
     return res.status(201).json({
       success: true,
@@ -937,7 +1018,7 @@ const restoreSurveyVersion = async (req, res) => {
         version_number: restored.version_number,
         definition: restored.definition,
       },
-      message: `Restored v${target.version_number} as v${restored.version_number}.`,
+      message: `Restored v${previous} as v${restored.version_number}.`,
     });
   } catch (error) {
     console.error("restoreSurveyVersion error:", error);
@@ -957,14 +1038,31 @@ const listRoundSubmissions = async (req, res) => {
     const where = { round_id: round.round_id };
     if (isUuid(req.query.department || "")) where.sector_node_id = req.query.department;
 
-    const total = await SurveyResponse.count({ where });
+    const counts = await SurveyResponse.findAll({
+      where,
+      attributes: ["sector_node_id", [sequelize.fn("COUNT", sequelize.col("response_id")), "count"]],
+      group: ["sector_node_id"],
+      raw: true,
+    });
+    const sectors = reportableSectors(counts);
+    if (!sectors.length) return hiddenResponses(res, page, limit, counts.length > 0);
+
+    const visibleWhere = individualResponseWhere(where, sectors);
+    const total = await SurveyResponse.count({ where: visibleWhere });
+    const questionKeys = allQuestions(reportingDefinition(round.version.definition)).map((q) => q.key);
 
     const rows = await SurveyResponse.findAll({
-      where,
+      where: visibleWhere,
       attributes: ["response_id", "submitted_on", "channel", "sector_node_id"],
       include: [
         { model: SectorNode, as: "department", attributes: ["name", "name_am"] },
-        { model: SurveyAnswer, as: "answers", attributes: ["question_key", "item_key", "value_number", "value_choice", "value_text"] },
+        {
+          model: SurveyAnswer,
+          as: "answers",
+          attributes: ["question_key", "item_key", "value_number", "value_choice", "value_text"],
+          where: { question_key: { [Op.in]: questionKeys } },
+          required: false,
+        },
       ],
       order: [["response_id", "ASC"]],
       limit,

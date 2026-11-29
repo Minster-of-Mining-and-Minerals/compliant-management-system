@@ -12,10 +12,12 @@ import {
   MessageSquare,
   ClipboardList,
   BarChart3,
+  History,
 } from "lucide-react";
 
 export type NavItem = {
   title: string;
+  titleKey?: string;
   url: string;
   icon: any;
   /** Sidebar group heading for top-level items (consecutive items with the same section share one heading) */
@@ -117,5 +119,13 @@ export const NAVIGATION: NavItem[] = [
         allPermissions: ["PERMISSIONS:READ"],
       },
     ],
+  },
+  {
+    title: "Audit Logs",
+    titleKey: "AdminAudit.title",
+    url: "/users/audit-log",
+    icon: History,
+    section: "Administration",
+    allPermissions: ["AUDIT_LOG:READ"],
   },
 ];

@@ -3,7 +3,7 @@ const router = express.Router();
 const {
   changePassword,
 } = require("../../controllers/user-controllers/passwordChangeController");
-const { authenticateToken } = require("../../middlewares/authMiddleware");
+const { authenticatePasswordChangeToken } = require("../../middlewares/authMiddleware");
 
 /**
  * @swagger
@@ -63,6 +63,6 @@ const { authenticateToken } = require("../../middlewares/authMiddleware");
  *       500:
  *         description: Server error
  */
-router.put("/", authenticateToken, changePassword);
+router.put("/", authenticatePasswordChangeToken, changePassword);
 
 module.exports = router;

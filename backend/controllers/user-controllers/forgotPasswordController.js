@@ -134,12 +134,25 @@ const resetPassword = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
-    await user.update({
+    const [updated] = await User.update({
       password: hashedPassword,
       otp: null,
       otp_expiry: null,
       password_changed_at: new Date(),
+      session_version: user.session_version + 1,
+    }, {
+      where: {
+        user_id: user.user_id,
+        session_version: user.session_version,
+        otp: user.otp,
+        otp_expiry: { [Op.gt]: new Date() },
+        is_active: true,
+        is_first_logged_in: false,
+      },
     });
+    if (!updated) {
+      return res.status(400).json({ success: false, message: "Invalid or expired OTP" });
+    }
     otpFailures.delete(normalizeEmail(email));
 
     return res.status(200).json({

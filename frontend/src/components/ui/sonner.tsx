@@ -11,8 +11,8 @@ import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { forcedTheme, resolvedTheme } = useTheme()
-  const theme = (forcedTheme ?? resolvedTheme) === "dark" ? "dark" : "light"
+  const { forcedTheme, theme: preference } = useTheme()
+  const theme = (forcedTheme ?? preference) === "dark" ? "dark" : "light"
 
   return (
     <Sonner

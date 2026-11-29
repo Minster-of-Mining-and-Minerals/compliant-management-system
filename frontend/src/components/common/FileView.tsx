@@ -1,8 +1,8 @@
 import React from "react";
 import { getFileType } from "../../utils/fileUrl";
 
-export default function FileViewer({ fileUrl }: { fileUrl: string }) {
-  const type = getFileType(fileUrl);
+export default function FileViewer({ fileUrl, fileName }: { fileUrl: string; fileName?: string }) {
+  const type = getFileType(fileName ?? fileUrl);
   // console.log("Rendering FileViewer with fileUrl:", fileUrl, "and type:", type);
   if (!fileUrl) {
     return (

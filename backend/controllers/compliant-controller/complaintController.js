@@ -20,6 +20,7 @@ const { generateRandomPassword } = require("../../utils/password");
 const { sendEmail } = require("../../utils/sendEmail");
 const NotificationService = require("../../services/notificationService");
 const AccessService = require("../../services/accessService");
+const { complaintAttachmentPayload, mayClaimAttachments } = require("../../services/attachmentAccess");
 const {
   canAccept,
   canConfirmResolution,
@@ -65,6 +66,14 @@ const createComplaint = async (req, res) => {
       attachment_ids,
     } = req.body;
 
+
+    if (!(await mayClaimAttachments(attachment_ids, {
+      claims: req.body.attachment_claims,
+      transaction: t,
+    }))) {
+      await t.rollback();
+      return res.status(400).json({ success: false, message: "One or more attachments are unavailable. Upload them again." });
+    }
 
     // ====== Validate Complaint Type ======
     let type_id = complaint_type_id;
@@ -313,6 +322,11 @@ const createInternalComplaint = async (req, res) => {
       incident_date,
       attachment_ids,
     } = req.body;
+
+    if (!(await mayClaimAttachments(attachment_ids, { userId: req.user.user_id, transaction: t }))) {
+      await t.rollback();
+      return res.status(400).json({ success: false, message: "One or more attachments are unavailable. Upload them again." });
+    }
 
     const internalTypeId = await getInternalUserTypeId();
     if (!internalTypeId) {
@@ -821,6 +835,8 @@ const getComplaintById = async (req, res) => {
         {
           model: ComplaintResolution,
           as: "resolution",
+          separate: true,
+          order: [["resolved_at", "ASC NULLS FIRST"], ["created_at", "ASC"], ["resolution_id", "ASC"]],
           include: [
             {
               model: User,
@@ -843,7 +859,7 @@ const getComplaintById = async (req, res) => {
       ],
     });
 
-    if (!complaint) {
+    if (!complaint || complaint.deleted_at) {
       return res
         .status(404)
         .json({ success: false, message: "Complaint not found." });
@@ -863,10 +879,10 @@ const getComplaintById = async (req, res) => {
       });
     }
 
-    return res.status(200).json({
+    return res.set("Cache-Control", "private, no-store").status(200).json({
       success: true,
       message: "Complaint fetched successfully.",
-      data: complaint.get({ plain: true }),
+      data: complaintAttachmentPayload(complaint.get({ plain: true })),
     });
   } catch (error) {
     console.error(error);
@@ -911,7 +927,7 @@ const getComplaintByTicketingNumber = async (req, res) => {
     });
 
     const complaint = await Complaint.findOne({
-      where: { ticketing_code: ticket_number },
+      where: { ticketing_code: ticket_number, deleted_at: null, target_type: null },
       attributes: [
         "complaint_id",
         "ticketing_code",
@@ -950,6 +966,8 @@ const getComplaintByTicketingNumber = async (req, res) => {
         {
           model: ComplaintResolution,
           as: "resolution",
+          separate: true,
+          order: [["resolved_at", "ASC NULLS FIRST"], ["created_at", "ASC"], ["resolution_id", "ASC"]],
           attributes: ["resolution_id", "reason", "resolved_at"],
           include: [
             { model: User, as: "resolver", attributes: ["full_name"] },
@@ -971,7 +989,7 @@ const getComplaintByTicketingNumber = async (req, res) => {
       });
     }
 
-    const data = complaint.get({ plain: true });
+    const data = complaintAttachmentPayload(complaint.get({ plain: true }));
 
     if (data.is_anonymous || !data.user) {
       data.user = null;
@@ -983,7 +1001,7 @@ const getComplaintByTicketingNumber = async (req, res) => {
       };
     }
 
-    return res.status(200).json({
+    return res.set("Cache-Control", "private, no-store").status(200).json({
       success: true,
       message: "Complaint fetched successfully.",
       data,
@@ -1121,15 +1139,29 @@ const acceptComplaint = async (req, res) => {
   }
 };
 
+const isCurrentResolution = async (complaintId, resolutionId, transaction) => {
+  // Keep older API clients working. The current UI sends the resolution it reviewed.
+  if (resolutionId === undefined) return true;
+  if (!isUuid(resolutionId)) return false;
+
+  const latest = await ComplaintResolution.findOne({
+    where: { complaint_id: complaintId },
+    attributes: ["resolution_id"],
+    order: [["resolved_at", "DESC NULLS LAST"], ["created_at", "DESC"], ["resolution_id", "DESC"]],
+    transaction,
+  });
+  return latest?.resolution_id === resolutionId;
+};
+
 // =========== Complainant confirms resolution ===========
 const confirmResolution = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { complaint_id } = req.body;
+    const { complaint_id, resolution_id } = req.body;
     const user_id = req.user?.user_id;
 
-    const complaint = await Complaint.findByPk(complaint_id, { transaction: t });
-    if (!complaint) {
+    const complaint = await Complaint.findByPk(complaint_id, { transaction: t, lock: t.LOCK.UPDATE });
+    if (!complaint || complaint.deleted_at) {
       await t.rollback();
       return res.status(404).json({ success: false, message: "Complaint not found." });
     }
@@ -1138,6 +1170,14 @@ const confirmResolution = async (req, res) => {
     if (!check.allowed) {
       await t.rollback();
       return res.status(409).json({ success: false, message: check.reason });
+    }
+
+    if (!(await isCurrentResolution(complaint_id, resolution_id, t))) {
+      await t.rollback();
+      return res.status(409).json({
+        success: false,
+        message: "The resolution has changed. Refresh the complaint and try again.",
+      });
     }
 
     await complaint.update(
@@ -1173,11 +1213,11 @@ const confirmResolution = async (req, res) => {
 const rejectResolution = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { complaint_id, reason } = req.body;
+    const { complaint_id, resolution_id, reason } = req.body;
     const user_id = req.user?.user_id;
 
-    const complaint = await Complaint.findByPk(complaint_id, { transaction: t });
-    if (!complaint) {
+    const complaint = await Complaint.findByPk(complaint_id, { transaction: t, lock: t.LOCK.UPDATE });
+    if (!complaint || complaint.deleted_at) {
       await t.rollback();
       return res.status(404).json({ success: false, message: "Complaint not found." });
     }
@@ -1186,6 +1226,14 @@ const rejectResolution = async (req, res) => {
     if (!check.allowed) {
       await t.rollback();
       return res.status(409).json({ success: false, message: check.reason });
+    }
+
+    if (!(await isCurrentResolution(complaint_id, resolution_id, t))) {
+      await t.rollback();
+      return res.status(409).json({
+        success: false,
+        message: "The resolution has changed. Refresh the complaint and try again.",
+      });
     }
 
     await complaint.update(

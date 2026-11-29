@@ -17,6 +17,9 @@ const ADMIN_ROUTE_PREFIXES = [
   "/users",
 ];
 
+// Render Day on the first paint for browsers that still have the old preference.
+const themeClasses = { light: "light", dark: "dark", system: "light" };
+
 function stripLocale(pathname: string): string {
   const segments = pathname.split("/");
   if (segments.length > 1 && ["en", "am"].includes(segments[1])) {
@@ -36,7 +39,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     <NextThemesProvider
       attribute="class"
       defaultTheme="light"
-      enableSystem
+      enableSystem={false}
+      value={themeClasses}
       disableTransitionOnChange
       storageKey="mom-admin-theme"
       forcedTheme={isAdminRoute ? undefined : "light"}

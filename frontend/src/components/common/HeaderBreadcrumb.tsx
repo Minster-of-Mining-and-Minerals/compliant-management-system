@@ -2,12 +2,14 @@
 
 import { useParams, usePathname } from "next/navigation";
 import { ChevronRightIcon } from "lucide-react";
-import { breadcrumbConfig } from "../../utils/breadcrumbConfig";
+import { breadcrumbConfig, type BreadcrumbItem } from "../../utils/breadcrumbConfig";
 import { useBreadcrumbTitle } from "../../providers/BreadcrumbProvider";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 // "dark" = navy admin top bar: a small trail of parent pages above the current page as a title
 const HeaderBreadcrumb = ({ variant = "light" }: { variant?: "light" | "dark" } = {}) => {
+    const t = useTranslations();
     const pathname = usePathname();
     const params = useParams();
     const { dynamicBreadcrumb, dynamicTitles } = useBreadcrumbTitle();
@@ -24,7 +26,7 @@ const HeaderBreadcrumb = ({ variant = "light" }: { variant?: "light" | "dark" } 
     const withLocale = (path: string) =>
         path ? `/${locale}${path}` : "";
 
-    const getBreadcrumbs = () => {
+    const getBreadcrumbs = (): BreadcrumbItem[] => {
         // 1️⃣ exact match
         if (breadcrumbConfig[pathnameWithoutLocale]) {
             return breadcrumbConfig[pathnameWithoutLocale];
@@ -124,7 +126,7 @@ const HeaderBreadcrumb = ({ variant = "light" }: { variant?: "light" | "dark" } 
                     </nav>
                 )}
                 {current && (
-                    <span className="truncate text-base font-bold text-white sm:text-lg">{current.title}</span>
+                    <span className="truncate text-base font-bold text-white sm:text-lg">{current.titleKey ? t(current.titleKey) : current.title}</span>
                 )}
             </div>
         );

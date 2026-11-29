@@ -1,5 +1,6 @@
 const bcrypt = require("bcrypt");
 const { User } = require("../../models");
+const { recordUserEvent } = require("../../services/adminAuditService");
 
 exports.changePassword = async (req, res) => {
   const t = await User.sequelize.transaction();
@@ -8,10 +9,10 @@ exports.changePassword = async (req, res) => {
     const { current_password, new_password, confirm_password, confirm_change } =
       req.body;
 
-    
     const user = await User.scope("withSecrets").findOne({
       where: { user_id: userId, is_active: true },
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
     if (!user) {
       await t.rollback();
@@ -20,18 +21,13 @@ exports.changePassword = async (req, res) => {
         .json({ success: false, message: "User not found" });
     }
 
-    const isFirstLogin = Boolean(user.is_first_logged_in);
-
-    // DEBUG LOGGING
-    console.log("====== PASSWORD CHANGE DEBUG ======");
-    console.log("User ID:", userId);
-    console.log("DB is_first_logged_in raw:", user.is_first_logged_in);
-    console.log("Parsed isFirstLogin:", isFirstLogin);
-    console.log("Body current_password provided:", !!current_password);
-    console.log("===================================");
+    if (req.user.sessionVersion !== user.session_version) {
+      await t.rollback();
+      return res.status(401).json({ success: false, message: "Session expired. Please sign in again." });
+    }
 
     // First login: set new password without verifying current (no email is sent)
-    if (!isFirstLogin) {
+    if (!user.is_first_logged_in) {
       if (!current_password) {
         await t.rollback();
         return res.status(400).json({
@@ -49,11 +45,11 @@ exports.changePassword = async (req, res) => {
       }
     }
 
-    if (!new_password || !confirm_password) {
+    if (typeof new_password !== "string" || new_password.length < 8 || Buffer.byteLength(new_password) > 72) {
       await t.rollback();
       return res.status(400).json({
         success: false,
-        message: "New and confirm passwords are required",
+        message: "New password must be at least 8 characters and at most 72 bytes.",
       });
     }
     // Require explicit confirmation
@@ -74,16 +70,12 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-    // Prevent reusing the same password (skip on first login — temp password is replaced)
-    if (!isFirstLogin) {
-      const isSame = await bcrypt.compare(new_password, user.password);
-      if (isSame) {
-        await t.rollback();
-        return res.status(400).json({
-          success: false,
-          message: "New password cannot be same as old password",
-        });
-      }
+    if (await bcrypt.compare(new_password, user.password)) {
+      await t.rollback();
+      return res.status(400).json({
+        success: false,
+        message: "New password cannot be same as old password",
+      });
     }
 
     const hashedPassword = await bcrypt.hash(new_password, 10);
@@ -92,11 +84,13 @@ exports.changePassword = async (req, res) => {
         password: hashedPassword,
         password_changed_at: new Date(),
         is_first_logged_in: false,
+        session_version: user.session_version + 1,
         updated_at: new Date(),
       },
       { transaction: t }
     );
 
+    await recordUserEvent(req.user, "password_changed", user, t);
     await t.commit();
     return res.status(200).json({
       success: true,

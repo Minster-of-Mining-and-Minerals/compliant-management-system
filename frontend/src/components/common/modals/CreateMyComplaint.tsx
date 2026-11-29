@@ -33,7 +33,7 @@ interface CreateMyComplaintProps {
 }
 
 interface ComplaintFormValues {
-    attachment_id: File[];
+    attachment_id: string[];
 }
 
 type TargetType = "person" | "department";

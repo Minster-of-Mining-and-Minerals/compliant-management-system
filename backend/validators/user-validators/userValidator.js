@@ -91,7 +91,7 @@ exports.validateCreateUser = (req, res, next) => {
 
 exports.validateUpdateUser = (req, res, next) => {
   // console.log("validate update user reached");
-  const { error } = updateUserSchema.validate(req.body, { abortEarly: false });
+  const { error, value } = updateUserSchema.validate(req.body, { abortEarly: false });
   if (error) {
     return res.status(400).json({
       success: false,
@@ -99,5 +99,6 @@ exports.validateUpdateUser = (req, res, next) => {
       fields: toFieldErrors(error),
     });
   }
+  req.body = value;
   next();
 };

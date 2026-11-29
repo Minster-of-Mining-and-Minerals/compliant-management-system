@@ -6,7 +6,7 @@ const {
   validateUpdateRole,
 } = require("../../validators/user-validators/roleValidator");
 
-const { authenticateToken } = require("../../middlewares/authMiddleware");
+const { authenticateToken, checkPermission, requireGlobalAdmin } = require("../../middlewares/authMiddleware");
 
 const {
   createRole,
@@ -16,11 +16,16 @@ const {
   deleteRole,
 } = require("../../controllers/user-controllers/roleController");
 
-router.post("/", validateCreateRole, createRole);
+const requirePermissionAssignment = (req, res, next) => {
+  if (req.body.permission_ids === undefined) return next();
+  return checkPermission("roles", "assign_permission")(req, res, next);
+};
+
+router.post("/", authenticateToken, checkPermission("roles", "create"), requireGlobalAdmin, validateCreateRole, requirePermissionAssignment, createRole);
 router.get("/", getRoles);
 router.get("/:id", getRoleById);
-router.put("/:id", validateUpdateRole, updateRole);
-router.delete("/:id", deleteRole);
+router.put("/:id", authenticateToken, checkPermission("roles", "update"), requireGlobalAdmin, validateUpdateRole, requirePermissionAssignment, updateRole);
+router.delete("/:id", authenticateToken, checkPermission("roles", "delete"), requireGlobalAdmin, deleteRole);
 
 /**
  * @swagger

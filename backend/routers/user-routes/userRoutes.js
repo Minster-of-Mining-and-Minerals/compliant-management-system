@@ -13,7 +13,9 @@ const {
   getUserTypes,
   getUserPositions,
 } = require("../../controllers/user-controllers/userController");
-const { authenticateToken } = require("../../middlewares/authMiddleware");
+const { authenticateToken, checkPermission } = require("../../middlewares/authMiddleware");
+const { watchAuditFailures } = require("../../services/adminAuditService");
+const { validate: isUuid } = require("uuid");
 const { validateUpdateUser } = require("../../validators/user-validators/userValidator");
 
 // Middleware for authentication if needed (example)
@@ -144,7 +146,7 @@ router.get("/profile/me", getProfile);
  *       201:
  *         description: User created
  */
-router.post("/", createUser);
+router.post("/", authenticateToken, checkPermission("users", "create"), createUser);
 
 /**
  * @swagger
@@ -183,7 +185,7 @@ router.post("/", createUser);
  *       200:
  *         description: User updated
  */
-router.put("/:id", authenticateToken, validateUpdateUser, updateUser);
+router.put("/:id", authenticateToken, checkPermission("users", "update"), validateUpdateUser, updateUser);
 
 /**
  * @swagger
@@ -201,7 +203,7 @@ router.put("/:id", authenticateToken, validateUpdateUser, updateUser);
  *       200:
  *         description: User deactivated
  */
-router.delete("/:id", deleteUser);
+router.delete("/:id", authenticateToken, checkPermission("users", "delete"), deleteUser);
 
 /**
  * @swagger
@@ -228,7 +230,7 @@ router.delete("/:id", deleteUser);
  *       200:
  *         description: Status updated
  */
-router.patch("/:id/toggle-status", toggleUserActiveStatus);
+router.patch("/:id/toggle-status", authenticateToken, checkPermission("users", "update"), toggleUserActiveStatus);
 
 /**
  * @swagger
@@ -246,6 +248,8 @@ router.patch("/:id/toggle-status", toggleUserActiveStatus);
  *       200:
  *         description: Password reset successfully
  */
-router.post("/:id/reset-password", resetUserPassword);
+router.post("/:id/reset-password", authenticateToken,
+  watchAuditFailures("password_reset", (req) => isUuid(req.params.id) && { type: "user", id: req.params.id, name: "" }),
+  checkPermission("users", "reset_password"), resetUserPassword);
 
 module.exports = router;

@@ -6,7 +6,9 @@ import { TableLayout } from "@/features/template/component/tableList/TableLayout
 import { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Download, Plus, Eye, Edit, Users } from "lucide-react";
+import { Download, Plus, Eye, Edit, KeyRound } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 
 import type { FilterField, ActionButton } from "@/types/tableLayout";
 import { useExportUsersMutation, useGetUsersQuery, useGetUserTypesQuery } from "@/redux/api/userApi";
@@ -16,8 +18,13 @@ import { CreateUserModal } from "@/components/common/modals/CreateUserModal";
 import { EditUserModal } from "@/components/common/modals/EditUserModal";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { usePermissions } from "@/hooks/usePermissions";
+import { ResetPasswordDialog } from "@/components/common/modals/ResetPasswordDialog";
 
-const getColumns = (onEdit: (user: User) => void): ColumnDef<User>[] => [
+const getColumns = (
+    onEdit: (user: User) => void,
+    resetPasswordAction: (user: User) => React.ReactNode,
+): ColumnDef<User>[] => [
     {
         accessorKey: "full_name",
         header: "Full Name",
@@ -80,6 +87,7 @@ const getColumns = (onEdit: (user: User) => void): ColumnDef<User>[] => [
                 <Button variant="ghost" size="icon" title="Edit" aria-label="Edit user" onClick={() => onEdit(row.original)}>
                     <Edit className="h-4 w-4" />
                 </Button>
+                {resetPasswordAction(row.original)}
             </div>
         ),
     },
@@ -90,6 +98,10 @@ export interface UserTableProps {
 }
 
 export default function InternalUserTable({ sideActions }: UserTableProps) {
+    const t = useTranslations("AdminPasswordReset");
+    const { can } = usePermissions();
+    const { data: session } = useSession();
+    const [resetUser, setResetUser] = useState<User | null>(null);
     const {
         data: userTypes = [],
         isLoading: isLoadingType,
@@ -203,7 +215,23 @@ export default function InternalUserTable({ sideActions }: UserTableProps) {
                 filterColumnsPerRow={1}
             >
                 <DataTable
-                    columns={getColumns((user) => setEditUserId(user.user_id))}
+                    columns={getColumns(
+                        (user) => setEditUserId(user.user_id),
+                        (user) => can("USERS:RESET_PASSWORD") &&
+                            user.user_type_id === userTypeId &&
+                            user.user_id !== session?.user?.id && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    title={t("action")}
+                                    aria-label={t("forUser", { name: user.full_name })}
+                                    onClick={() => setResetUser(user)}
+                                >
+                                    <KeyRound className="h-4 w-4" aria-hidden />
+                                </Button>
+                            ),
+                    )}
                     data={filteredData}
                     totalPageCount={totalPages}
                     handlePagination={handlePagination}
@@ -221,6 +249,7 @@ export default function InternalUserTable({ sideActions }: UserTableProps) {
                 userType="internal"
                 onClose={() => setEditUserId(null)}
             />
+            <ResetPasswordDialog user={resetUser} onClose={() => setResetUser(null)} />
         </>
     );
 }

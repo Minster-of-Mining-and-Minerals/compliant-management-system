@@ -91,6 +91,10 @@ const createComplaintSchema = Joi.object({
 
   ip_address: Joi.string().ip().optional().allow(null, ""),
 
+  attachment_claims: Joi.object()
+    .pattern(Joi.string().guid({ version: "uuidv4" }), Joi.string().max(1024))
+    .optional(),
+
   attachment_ids: Joi.array()
     .items(Joi.string().guid({ version: "uuidv4" }))
     .optional()

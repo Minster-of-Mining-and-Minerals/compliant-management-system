@@ -193,6 +193,7 @@ export const surveyApi = baseApi.injectEndpoints({
     listRoundSubmissions: builder.query<
       {
         suppressed: boolean;
+        min_group_size?: number;
         data: {
           response_id: string;
           period: string;

@@ -1,5 +1,6 @@
 const { User, UserType, SectorNode, Attachment } = require("../../models");
 const bcrypt = require("bcrypt");
+const { attachmentPayload, mayClaimAttachments } = require("../../services/attachmentAccess");
 
 /**
  * Get current logged in user's profile
@@ -50,10 +51,13 @@ const getProfile = async (req, res) => {
       });
     }
 
-    return res.status(200).json({
+    const data = user.get({ plain: true });
+    if (data.profileImage) data.profileImage = attachmentPayload(data.profileImage);
+
+    return res.set("Cache-Control", "private, no-store").status(200).json({
       success: true,
       message: "Profile fetched successfully.",
-      data: user.get({ plain: true }),
+      data,
     });
   } catch (error) {
     console.error("Error fetching profile:", error);
@@ -74,13 +78,17 @@ const updateProfile = async (req, res) => {
     const userId = req.user.user_id;
     const { password, profile_image_id } = req.body;
 
-    const user = await User.findByPk(userId, { transaction: t });
+    const user = await User.findByPk(userId, { transaction: t, lock: t.LOCK.UPDATE });
     if (!user) {
       await t.rollback();
       return res.status(404).json({
         success: false,
         message: "User not found.",
       });
+    }
+    if (req.user.sessionVersion !== user.session_version) {
+      await t.rollback();
+      return res.status(401).json({ success: false, message: "Session expired. Please sign in again." });
     }
 
     const updateData = {};
@@ -91,10 +99,10 @@ const updateProfile = async (req, res) => {
       updateData.is_first_logged_in = false;
     }
 
-    if (profile_image_id) {
-      // Verify attachment exists
-      const attachment = await Attachment.findByPk(profile_image_id, { transaction: t });
-      if (!attachment) {
+    if (profile_image_id && profile_image_id !== user.profile_image_id) {
+      const available = await mayClaimAttachments([profile_image_id], { userId, transaction: t });
+      const attachment = available && await Attachment.findByPk(profile_image_id, { transaction: t });
+      if (!attachment || !/\.(jpe?g|png)$/i.test(attachment.file_name)) {
         await t.rollback();
         return res.status(400).json({
           success: false,

@@ -4,6 +4,19 @@ const { SectorNode, User, SectorRepresentative, sequelize } = require("../../mod
 const { v4: uuidv4, validate: isUuid } = require("uuid");
 const { Op } = require("sequelize");
 const { getDepartmentsInFilerSector, resolveFilerSectorNodeId } = require("../../services/sectorScopeService");
+const { fieldChanges, recordAdminEvent } = require("../../services/adminAuditService");
+
+const departmentSnapshot = (node) => ({
+  name: node.name, name_am: node.name_am, active: node.is_active,
+  parent_id: node.parent_id, head_id: node.head_id, level: node.level,
+});
+function recordDepartmentChange(actor, action, node, before, transaction, descriptionChanged = false) {
+  const changes = fieldChanges(before, departmentSnapshot(node));
+  if (!changes.length && !descriptionChanged) return;
+  return recordAdminEvent(actor, action, {
+    type: "department", id: node.sector_node_id, name: node.name,
+  }, transaction, { changes, ...(descriptionChanged && { description_changed: true }) });
+}
 
 /**
  * =================== Create Sector Node ===================
@@ -58,6 +71,7 @@ const createSectorNode = async (req, res) => {
       { transaction: t },
     );
 
+    await recordDepartmentChange(req.user, "department_created", node, {}, t);
     await t.commit();
 
     return res.status(201).json({
@@ -330,7 +344,7 @@ const updateSectorNode = async (req, res) => {
       });
     }
 
-    const node = await SectorNode.findByPk(id, { transaction: t });
+    const node = await SectorNode.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
 
     if (!node) {
       await t.rollback();
@@ -352,6 +366,8 @@ const updateSectorNode = async (req, res) => {
       }
     }
 
+    const before = departmentSnapshot(node);
+    const descriptions = [node.description, node.description_am];
     await node.update(
       {
         ...req.body,
@@ -360,6 +376,8 @@ const updateSectorNode = async (req, res) => {
       { transaction: t },
     );
 
+    await recordDepartmentChange(req.user, "department_updated", node, before, t,
+      descriptions[0] !== node.description || descriptions[1] !== node.description_am);
     await t.commit();
 
     return res.status(200).json({
@@ -394,7 +412,7 @@ const deleteSectorNode = async (req, res) => {
       });
     }
 
-    const node = await SectorNode.findByPk(id, { transaction: t });
+    const node = await SectorNode.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
 
     if (!node) {
       await t.rollback();
@@ -416,11 +434,13 @@ const deleteSectorNode = async (req, res) => {
       }
     );
 
+    const before = departmentSnapshot(node);
     await node.update(
       { is_active: false, updated_at: new Date() },
       { transaction: t },
     );
 
+    await recordDepartmentChange(req.user, "department_status_changed", node, before, t);
     await t.commit();
 
     return res.status(200).json({
@@ -454,7 +474,7 @@ const toggleSectorNodeActiveStatus = async (req, res) => {
       });
     }
 
-    const node = await SectorNode.findByPk(id, { transaction: t });
+    const node = await SectorNode.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
 
     if (!node) {
       await t.rollback();
@@ -479,11 +499,13 @@ const toggleSectorNodeActiveStatus = async (req, res) => {
     }
 
 
+    const before = departmentSnapshot(node);
     await node.update(
       { is_active: !node.is_active, updated_at: new Date() },
       { transaction: t },
     );
 
+    await recordDepartmentChange(req.user, "department_status_changed", node, before, t);
     await t.commit();
 
     return res.status(200).json({

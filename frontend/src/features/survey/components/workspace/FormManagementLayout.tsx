@@ -1,5 +1,7 @@
 "use client";
 
+import { ResourceActivityHistory } from "@/features/audit/ResourceActivityHistory";
+
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -315,7 +317,10 @@ export default function FormManagementLayout({ surveyId }: { surveyId: string })
         className="pt-1"
       >
         {activeTab === "overview" && (
-          <FormOverviewTab survey={survey} onNavigateTab={setTab} />
+          <div className="space-y-4">
+            <FormOverviewTab survey={survey} onNavigateTab={setTab} />
+            <ResourceActivityHistory type="form" id={survey.survey_id} />
+          </div>
         )}
         {activeTab === "rounds" && (
           <FormRoundsTab survey={survey} canManage={canManage} canViewResults={canViewResults} />

@@ -11,7 +11,7 @@ import {
 import { TextArea } from "@/components/ui/textarea";
 import { useGetSectorNodesQuery } from "@/redux/api/sectorNodeApi";
 import { useEffect, useRef, useState } from "react";
-import { FileUploadField } from "@/components/ui/FileUploadField";
+import { FileUploadField, type PendingAttachment } from "@/components/ui/FileUploadField";
 import { useGetComplaintCategoriesQuery } from "@/redux/api/complaintCategoryApi";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
@@ -27,7 +27,7 @@ import PublicPageBanner from "@/components/layout/PublicPageBanner";
 import { Link } from "@/i18n/navigation";
 
 interface ComplaintFormValues {
-  attachment_id: File[];
+  attachment_id: string[];
 }
 
 type FieldErrors = Partial<
@@ -70,6 +70,7 @@ const ComplaintPage = () => {
   const [formValues, setFormValues] = useState<ComplaintFormValues>({
     attachment_id: [],
   });
+  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [showTicketModal, setShowTicketModal] = useState(false);
   const [ticketNumber, setTicketNumber] = useState("");
   const [submittedSectorName, setSubmittedSectorName] = useState("");
@@ -209,6 +210,7 @@ const ComplaintPage = () => {
     setNameOfPersonConcerned("");
     setRequestedAction("");
     setFormValues({ attachment_id: [] });
+    setPendingAttachments([]);
     setErrors({});
     setStep(0);
   };
@@ -350,7 +352,10 @@ const ComplaintPage = () => {
         is_anonymous: isAnonymous,
 
         // File attachments (if any)
-        attachment_ids: attachment_ids,
+        attachment_ids,
+        attachment_claims: attachment_ids && Object.fromEntries(pendingAttachments
+          .filter((file) => file.claim_token)
+          .map((file) => [file.attachment_id, file.claim_token!])),
 
         // One-time "I am not a robot" token
         altcha: captchaToken,
@@ -819,6 +824,8 @@ const ComplaintPage = () => {
                         category: categoryLabel,
                       })}
                       value={formValues.attachment_id || []}
+                      pendingAttachments={pendingAttachments}
+                      onPendingAttachmentsChange={setPendingAttachments}
                       onChange={(val) => handleChange("attachment_id", val)}
                       disabled={isSubmitting}
                     />

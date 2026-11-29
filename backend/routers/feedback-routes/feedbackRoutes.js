@@ -5,6 +5,7 @@ const router = express.Router();
 const {
   createFeedback,
   getFeedbacks,
+  exportFeedback,
   getFeedbackById,
   updateFeedback,
   deleteFeedback,
@@ -126,6 +127,15 @@ router.get(
 );
 
 router.get(
+  "/export",
+  authenticateToken,
+  checkPermission("feedback", "read"),
+  checkPermission("data", "export"),
+  validateFeedbackQuery,
+  exportFeedback,
+);
+
+router.get(
   "/:id",
   authenticateToken,
   checkPermission("feedback", "read"),
@@ -215,7 +225,7 @@ router.post("/", publicSubmissionLimiter, requireCaptcha, validateCreateFeedback
 router.put(
   "/:id",
   authenticateToken,
-  checkPermission("feedback", "read"),
+  checkPermission("feedback", "update"),
   validateFeedbackId,
   validateUpdateFeedback,
   updateFeedback,
@@ -242,7 +252,7 @@ router.put(
 router.delete(
   "/:id",
   authenticateToken,
-  checkPermission("feedback", "read"),
+  checkPermission("feedback", "delete"),
   validateFeedbackId,
   deleteFeedback,
 );

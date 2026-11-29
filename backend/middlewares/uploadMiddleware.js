@@ -1,6 +1,7 @@
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const { randomUUID } = require("node:crypto");
 
 const allowedTypes = [
   "audio/mpeg",
@@ -16,14 +17,14 @@ const allowedTypes = [
   "image/png",
 ];
 
-const tempUploadDir = path.join(__dirname, "../public/uploads/temp");
+const tempUploadDir = path.join(__dirname, "../uploads/.pending");
 if (!fs.existsSync(tempUploadDir))
   fs.mkdirSync(tempUploadDir, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, tempUploadDir),
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    const uniqueSuffix = randomUUID();
     const ext = path.extname(file.originalname);
     const baseName = path
       .basename(file.originalname, ext)

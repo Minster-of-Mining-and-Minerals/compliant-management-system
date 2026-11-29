@@ -1,8 +1,9 @@
 const jwt = require("jsonwebtoken");
+const { randomUUID } = require("node:crypto");
 const db = require("../models");
 const { loadUserAuthContext } = require("../services/permissionService");
 
-const authenticateToken = async (req, res, next) => {
+const verifyAccessToken = (allowPasswordChange) => async (req, res, next) => {
   const authHeader = req.headers["authorization"];
   const token = authHeader && authHeader.split(" ")[1]; // Bearer <token>
 
@@ -27,6 +28,14 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
+    if ((decoded.session_version ?? 0) !== user.session_version) {
+      return res.status(401).json({ success: false, message: "Session expired. Please sign in again." });
+    }
+
+    if (user.is_first_logged_in && !allowPasswordChange) {
+      return res.status(403).json({ success: false, message: "Change your temporary password to continue." });
+    }
+
     const authContext = await loadUserAuthContext(user.user_id);
 
     req.user = {
@@ -34,8 +43,13 @@ const authenticateToken = async (req, res, next) => {
       email: user.email,
       full_name: user.full_name,
       permissions: authContext.permissions,
+      permissionRecords: authContext.permissionRecords,
       roles: authContext.roles,
       isGlobalAdmin: authContext.isGlobalAdmin,
+      sector_node_id: user.sector_node_id,
+      department_id: user.department_id,
+      sessionVersion: user.session_version,
+      requestId: randomUUID(),
     };
 
     next();
@@ -46,6 +60,16 @@ const authenticateToken = async (req, res, next) => {
       message: "Invalid or expired token",
     });
   }
+};
+
+const authenticateToken = verifyAccessToken(false);
+const authenticatePasswordChangeToken = verifyAccessToken(true);
+
+const requireGlobalAdmin = (req, res, next) => {
+  if (!req.user?.isGlobalAdmin || req.user.department_id) {
+    return res.status(403).json({ success: false, message: "Organization-wide access is required." });
+  }
+  next();
 };
 
 // Permission middleware
@@ -145,6 +169,8 @@ const requireAnyRole = (roleNames) => {
 
 module.exports = {
   authenticateToken,
+  authenticatePasswordChangeToken,
+  requireGlobalAdmin,
   checkPermission,
   checkAnyPermission,
   requireRole,

@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const permissionController = require("../../controllers/user-controllers/permissionController");
+const { authenticateToken, checkPermission, requireGlobalAdmin } = require("../../middlewares/authMiddleware");
+const managePermission = [authenticateToken, checkPermission("permissions", "update"), requireGlobalAdmin];
 
 /**
  * @swagger
@@ -38,7 +40,7 @@ router.get("/", permissionController.getPermissions);
  *       200:
  *         description: Permission activated
  */
-router.put("/activate/:permission_id", permissionController.activatePermission);
+router.put("/activate/:permission_id", managePermission, permissionController.activatePermission);
 
 /**
  * @swagger
@@ -59,6 +61,7 @@ router.put("/activate/:permission_id", permissionController.activatePermission);
  */
 router.put(
   "/deactivate/:permission_id",
+  managePermission,
   permissionController.deactivatePermission
 );
 
@@ -79,6 +82,6 @@ router.put(
  *       200:
  *         description: Permission status toggled
  */
-router.put("/toggle/:permission_id", permissionController.togglePermission);
+router.put("/toggle/:permission_id", managePermission, permissionController.togglePermission);
 
 module.exports = router;

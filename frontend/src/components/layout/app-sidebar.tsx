@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { ChevronRight, X } from "lucide-react";
 
@@ -65,6 +66,8 @@ const groupBySection = (items: NavItem[]) =>
   }, []);
 
 export function AppSidebar() {
+  const t = useTranslations();
+  const titleOf = (item: NavItem) => item.titleKey ? t(item.titleKey) : item.title;
   const { permissions: userPermissions } = usePermissions();
   const rawPathname = usePathname();
   const pathname = stripLocale(rawPathname);
@@ -150,17 +153,17 @@ export function AppSidebar() {
                     <Collapsible
                       key={item.title}
                       asChild
-                      defaultOpen={isOn(pathname, item.url)}
+                      defaultOpen={pathname === item.url || item.children.some((child) => isOn(pathname, child.url))}
                       className="group/collapsible"
                     >
                       <SidebarMenuItem>
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton
-                            tooltip={item.title}
+                            tooltip={titleOf(item)}
                             className={`${itemClass} group-data-[state=open]/collapsible:bg-white/10 group-data-[state=open]/collapsible:text-white`}
                           >
                             <item.icon className="size-[18px]" />
-                            <span>{item.title}</span>
+                            <span>{titleOf(item)}</span>
                             <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
@@ -181,7 +184,7 @@ export function AppSidebar() {
                                 >
                                   <Link href={child.url}>
                                     <child.icon className="size-4" />
-                                    <span>{child.title}</span>
+                                    <span>{titleOf(child)}</span>
                                   </Link>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>
@@ -195,12 +198,12 @@ export function AppSidebar() {
                       <SidebarMenuButton
                         asChild
                         isActive={isOn(pathname, item.url)}
-                        tooltip={item.title}
+                        tooltip={titleOf(item)}
                         className={itemClass}
                       >
                         <Link href={item.url}>
                           <item.icon className="size-[18px]" />
-                          <span>{item.title}</span>
+                          <span>{titleOf(item)}</span>
                           {item.url === "/surveys" && unansweredSurveys > 0 && (
                             <span className="ml-auto rounded-full bg-golden-bright px-2 text-xs font-bold text-primary group-data-[collapsible=icon]:hidden">
                               {unansweredSurveys}

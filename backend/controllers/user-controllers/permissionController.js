@@ -1,4 +1,6 @@
 const { Permission } = require("../../models");
+const { validate: isUuid } = require("uuid");
+const { recordAdminEvent } = require("../../services/adminAuditService");
 
 // ====== Get all permissions ======
 const getPermissions = async (req, res) => {
@@ -19,74 +21,30 @@ const getPermissions = async (req, res) => {
   }
 };
 
-// ====== Activate permission ======
-const activatePermission = async (req, res) => {
+const setPermissionStatus = (status) => async (req, res) => {
   try {
     const { permission_id } = req.params;
-
-    const permission = await Permission.findByPk(permission_id);
-    if (!permission) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Permission not found." });
+    if (!isUuid(permission_id)) {
+      return res.status(400).json({ success: false, message: "Invalid permission ID." });
     }
-
-    permission.is_active = true;
-    await permission.save();
-
-    res.status(200).json({
-      success: true,
-      message: "Permission activated successfully.",
-      data: permission,
+    const permission = await Permission.sequelize.transaction(async (transaction) => {
+      const permission = await Permission.findByPk(permission_id, {
+        transaction, lock: transaction.LOCK.UPDATE,
+      });
+      if (!permission) return null;
+      const isActive = status ?? !permission.is_active;
+      if (permission.is_active !== isActive) {
+        await permission.update({ is_active: isActive }, { transaction });
+        await recordAdminEvent(req.user, isActive ? "permission_activated" : "permission_deactivated", {
+          type: "permission", id: permission_id, name: `${permission.resource}:${permission.action}`,
+        }, transaction, { changes: [{ field: "active", before: !isActive, after: isActive }] });
+      }
+      return permission;
     });
-  } catch (error) {
-    console.error("Error activating permission:", error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// ====== Deactivate permission ======
-const deactivatePermission = async (req, res) => {
-  try {
-    const { permission_id } = req.params;
-
-    const permission = await Permission.findByPk(permission_id);
     if (!permission) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Permission not found." });
+      return res.status(404).json({ success: false, message: "Permission not found." });
     }
-
-    permission.is_active = false;
-    await permission.save();
-
-    res.status(200).json({
-      success: true,
-      message: "Permission deactivated successfully.",
-      data: permission,
-    });
-  } catch (error) {
-    console.error("Error deactivating permission:", error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// ====== Toggle permission ======
-const togglePermission = async (req, res) => {
-  try {
-    const { permission_id } = req.params;
-
-    const permission = await Permission.findByPk(permission_id);
-    if (!permission) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Permission not found." });
-    }
-
-    permission.is_active = !permission.is_active;
-    await permission.save();
-
-    res.status(200).json({
+    return res.json({
       success: true,
       message: `Permission ${
         permission.is_active ? "activated" : "deactivated"
@@ -94,14 +52,14 @@ const togglePermission = async (req, res) => {
       data: permission,
     });
   } catch (error) {
-    console.error("Error toggling permission:", error);
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Error updating permission:", error);
+    return res.status(500).json({ success: false, message: "Error updating permission." });
   }
 };
 
 module.exports = {
   getPermissions,
-  activatePermission,
-  deactivatePermission,
-  togglePermission,
+  activatePermission: setPermissionStatus(true),
+  deactivatePermission: setPermissionStatus(false),
+  togglePermission: setPermissionStatus(),
 };

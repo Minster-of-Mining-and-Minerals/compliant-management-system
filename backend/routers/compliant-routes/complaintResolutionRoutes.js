@@ -146,6 +146,7 @@ router.get(
 router.delete(
   "/:resolution_id",
   authenticateToken,
+  checkPermission("complaint", "delete"),
   validateResolutionIdParam,
   deleteResolution,
 );

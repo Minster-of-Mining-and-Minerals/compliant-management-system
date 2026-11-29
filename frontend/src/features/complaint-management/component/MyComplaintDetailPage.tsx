@@ -126,10 +126,12 @@ export default function MyComplaintDetailPage() {
     setFileViewerState({ files, index });
   const closeFileViewer = () => setFileViewerState(null);
 
+  const currentResolutionId = complaint?.resolution?.at(-1)?.resolution_id;
+
   const handleConfirmResolution = async () => {
     if (!id) return;
     try {
-      const res = await confirmResolution({ complaint_id: id }).unwrap();
+      const res = await confirmResolution({ complaint_id: id, resolution_id: currentResolutionId }).unwrap();
       toast.success(res.message || "Resolution confirmed.");
       refetch();
     } catch (error: any) {
@@ -142,6 +144,7 @@ export default function MyComplaintDetailPage() {
     try {
       const res = await rejectResolution({
         complaint_id: id,
+        resolution_id: currentResolutionId,
         reason: rejectReason.trim() || undefined,
       }).unwrap();
       toast.success(res.message || "Resolution rejected. Complaint reopened.");
@@ -497,6 +500,7 @@ export default function MyComplaintDetailPage() {
                 <div className="flex-1 p-4">
                   <FileViewer
                     fileUrl={fileViewerState.files[fileViewerState.index].url}
+                    fileName={fileViewerState.files[fileViewerState.index].name}
                   />
                 </div>
 

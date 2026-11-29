@@ -15,7 +15,7 @@ const {
   getMySectorDepartments,
 } = require("../../controllers/sector-controllers/sectorController");
 
-const { authenticateToken } = require("../../middlewares/authMiddleware");
+const { authenticateToken, checkPermission } = require("../../middlewares/authMiddleware");
 
 const {
   validateCreateSectorNode,
@@ -161,7 +161,7 @@ router.get("/:id", getSectorNodeById);
  *       201:
  *         description: Sector node created successfully
  */
-router.post("/", validateCreateSectorNode, createSectorNode);
+router.post("/", authenticateToken, checkPermission("sector", "create"), validateCreateSectorNode, createSectorNode);
 
 /**
  * @swagger
@@ -197,7 +197,7 @@ router.post("/", validateCreateSectorNode, createSectorNode);
  *       200:
  *         description: Sector node updated successfully
  */
-router.put("/:id", validateUpdateSectorNode, updateSectorNode);
+router.put("/:id", authenticateToken, checkPermission("sector", "update"), validateUpdateSectorNode, updateSectorNode);
 
 /**
  * @swagger
@@ -216,7 +216,7 @@ router.put("/:id", validateUpdateSectorNode, updateSectorNode);
  *       200:
  *         description: Sector node deactivated successfully
  */
-router.delete("/:id", deleteSectorNode);
+router.delete("/:id", authenticateToken, checkPermission("sector", "delete"), deleteSectorNode);
 
 /**
  * @swagger
@@ -235,6 +235,6 @@ router.delete("/:id", deleteSectorNode);
  *       200:
  *         description: Sector node status updated
  */
-router.patch("/:id/toggle-status", toggleSectorNodeActiveStatus);
+router.patch("/:id/toggle-status", authenticateToken, checkPermission("sector", "update"), toggleSectorNodeActiveStatus);
 
 module.exports = router;

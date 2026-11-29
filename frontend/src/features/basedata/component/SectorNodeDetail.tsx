@@ -17,6 +17,8 @@ import { useUpdateSectorNodeMutation } from "@/redux/api/sectorNodeApi";
 import { formatDate } from "@/utils/date";
 import { PermissionGuard } from "@/features/complaint-management/component/PermissionGuard";
 import { usePermissions } from "@/hooks/usePermissions";
+import { ResourceActivityHistory } from "@/features/audit/ResourceActivityHistory";
+import { toast } from "sonner";
 
 export default function SectorNodeDetail() {
   const params = useParams();
@@ -232,6 +234,8 @@ export default function SectorNodeDetail() {
         ) : (
           null
         )}
+
+        <div className="mt-8"><ResourceActivityHistory type="department" id={id} /></div>
 
         <AssignRepresentativeModal
           isOpen={isModalOpen}

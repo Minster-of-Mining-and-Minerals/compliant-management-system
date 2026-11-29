@@ -6,14 +6,17 @@ const {
   uploadFiles,
   getAllAttachments,
   deleteAttachment,
+  downloadAttachment,
 } = require("../../controllers/attachment-controller/attachmentController");
 const { authenticateToken } = require("../../middlewares/authMiddleware");
-const { uploadLimiter } = require("../../middlewares/rateLimiters");
+const { uploadLimiter, trackingLimiter } = require("../../middlewares/rateLimiters");
 
-router.post("/", uploadLimiter, upload.array("files", 5), uploadFiles);
+const authenticateIfProvided = (req, res, next) =>
+  req.headers.authorization ? authenticateToken(req, res, next) : next();
 
+router.post("/", uploadLimiter, authenticateIfProvided, upload.array("files", 5), uploadFiles);
 router.get("/", authenticateToken, getAllAttachments);
-
-router.delete("/:attachment_id", authenticateToken, deleteAttachment);
+router.get("/:attachment_id/file", trackingLimiter, downloadAttachment);
+router.delete("/:attachment_id", uploadLimiter, authenticateIfProvided, deleteAttachment);
 
 module.exports = router;
