@@ -26,17 +26,17 @@ const SECTORS = {
 };
 
 const ACCOUNTS = [
-  { email: "officer@example.com", full_name: "Demo Complaint Officer", role: "Complaint Officer",
+  { email: "mom.demo.officer@gmail.com", full_name: "Demo Complaint Officer", role: "Complaint Officer",
     sector: SECTORS.ministry, representativeOf: SECTORS.centralAdmin, canManage: true },
-  { email: "head.gie@example.com", full_name: "Demo GIE Sector Head", role: "Sector Head",
+  { email: "mom.demo.head.gie@gmail.com", full_name: "Demo GIE Sector Head", role: "Sector Head",
     sector: SECTORS.gie, headOf: SECTORS.gie },
-  { email: "handler.gie@example.com", full_name: "Demo GIE Case Handler", role: "Case Handler",
+  { email: "mom.demo.handler.gie@gmail.com", full_name: "Demo GIE Case Handler", role: "Case Handler",
     sector: SECTORS.gie, representativeOf: SECTORS.gie, canManage: false },
-  { email: "surveys@example.com", full_name: "Demo Survey Manager", role: "Survey Manager",
+  { email: "mom.demo.surveys@gmail.com", full_name: "Demo Survey Manager", role: "Survey Manager",
     sector: SECTORS.ministry },
-  { email: "viewer@example.com", full_name: "Demo Management Viewer", role: "Management Viewer",
+  { email: "mom.demo.viewer@gmail.com", full_name: "Demo Management Viewer", role: "Management Viewer",
     sector: SECTORS.ministry, representativeOf: SECTORS.centralAdmin, canManage: true },
-  { email: "auditor@example.com", full_name: "Demo Auditor", role: "Auditor", sector: null },
+  { email: "mom.demo.auditor@gmail.com", full_name: "Demo Auditor", role: "Auditor", sector: null },
 ];
 
 module.exports = {
