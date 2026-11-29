@@ -22,3 +22,6 @@ logs/
 # Build outputs
 /backend/dist/
 /backend/build/
+
+# Local screenshots and design mock-ups (not part of the code)
+/output/
