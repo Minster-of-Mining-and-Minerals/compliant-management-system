@@ -7,7 +7,7 @@ const bcrypt = require("bcrypt");
  *
  *   npm run seed:demo
  *
- * All accounts share DEMO_PASSWORD (default "Demo@Mines2026"). Never run in
+ * All accounts share DEMO_PASSWORD (default "Mines@2026"). Never run in
  * production. Accounts that already exist (by email) are left untouched.
  *
  * Sector positions matter as much as roles:
@@ -76,7 +76,7 @@ module.exports = {
         throw new Error("Seeded sectors are missing; run npm run seed first.");
       }
 
-      const passwordHash = await bcrypt.hash(process.env.DEMO_PASSWORD || "Demo@Mines2026", 10);
+      const passwordHash = await bcrypt.hash(process.env.DEMO_PASSWORD || "Mines@2026", 10);
 
       for (const account of ACCOUNTS) {
         const [existing] = await select("SELECT user_id FROM users WHERE email = :email", {
