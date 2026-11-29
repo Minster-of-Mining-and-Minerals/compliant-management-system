@@ -3,6 +3,7 @@ import { PaginationParams } from "../types/common";
 import {
   CreateSectorNodePayload,
   SectorNode,
+  SectorWithDescendants,
   ToggleSectorNodeStatusPayload,
   UpdateSectorNodePayload,
 } from "../types/sectorNode";
@@ -30,14 +31,14 @@ export const sectorNodeApi = baseApi.injectEndpoints({
      * GET ALL SECTOR NODES WITH FLAT CHILDRENS
      * --------------------------- */
     getSectorNodesWithFlatChildren: builder.query<
-      SectorNode[],
+      SectorWithDescendants[],
       { is_active?: boolean; search?: string; hierarchy?: boolean } | void
     >({
       query: (params) =>
         params
           ? { url: "/sector-nodes/flat", params }
           : { url: "/sector-nodes/flat" },
-      transformResponse: (response: any): SectorNode[] => response.data ?? [],
+      transformResponse: (response: any): SectorWithDescendants[] => response.data ?? [],
       providesTags: ["SectorNode"],
     }),
 

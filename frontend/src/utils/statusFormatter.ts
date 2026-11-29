@@ -57,3 +57,29 @@ export const daysSince = (date?: string | Date | null): number => {
   const diff = Date.now() - new Date(date).getTime();
   return Math.max(0, Math.floor(diff / 86_400_000));
 };
+
+/**
+ * Badge colour for a complaint status. The Badge component only knows its own
+ * status names, so complaint statuses it does not list (assigned, under_review,
+ * closed) are mapped here instead of showing as uncoloured badges.
+ */
+export type ComplaintBadgeStatus = "pending" | "approved" | "in_progress" | "resolved" | "rejected" | "inactive";
+
+export const complaintBadgeStatus = (status: string = ""): ComplaintBadgeStatus => {
+  switch (status.toLowerCase()) {
+    case "pending":
+    case "under_review":
+      return "pending";
+    case "assigned":
+      return "approved";
+    case "in_progress":
+      return "in_progress";
+    case "resolved":
+    case "closed":
+      return "resolved";
+    case "rejected":
+      return "rejected";
+    default:
+      return "inactive";
+  }
+};

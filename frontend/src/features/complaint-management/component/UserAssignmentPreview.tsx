@@ -55,9 +55,9 @@ export default function UserAssignmentPreview({
     const [assignComplaint, { isLoading: isAssigning }] = useAssignComplaintMutation();
     const [removeAssignment, { isLoading: isRemoving }] = useRemoveComplaintAssignmentMutation();
 
-    // Extract data from responses - adjust based on your actual API response structure
-    const users: User[] = usersResponse?.data || usersResponse || [];
-    const assignments: ComplaintAssignment[] | [] = assignmentResponse || assignmentResponse?.data || [];
+    // Users come back paged ({ data, meta }); assignments as a plain list
+    const users: User[] = usersResponse?.data ?? [];
+    const assignments: ComplaintAssignment[] = assignmentResponse ?? [];
 
     // Function to check if a user is assigned
     const isUserAssigned = (userId: string): boolean => {

@@ -267,9 +267,12 @@ export function isWithinDaysRange(
   return diffDays <= rangeDays;
 }
 
+/** Dashboard time filter: the last 7, 30 or 90 days */
+export type TimeRange = "90d" | "30d" | "7d";
+
 export function isWithinRange(
   value: unknown,
-  range: "90d" | "30d" | "7d",
+  range: TimeRange,
   now: Date = new Date(),
 ): boolean {
   const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;

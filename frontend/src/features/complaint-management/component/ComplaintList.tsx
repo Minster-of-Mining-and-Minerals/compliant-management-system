@@ -15,7 +15,7 @@ import {
   useDeleteComplaintMutation,
 } from "@/redux/api/complaintApi";
 import { Complaint } from "@/redux/types/complaint";
-import { daysSince, formatStatus } from "@/utils/statusFormatter";
+import { daysSince, formatStatus, complaintBadgeStatus } from "@/utils/statusFormatter";
 import { OVERDUE_AFTER_DAYS } from "@/components/dashboard/NeedsAttention";
 import { formatDate } from "@/utils/date";
 import { useGetUserTypesQuery } from "@/redux/api/userApi";
@@ -183,7 +183,7 @@ export default function ComplaintTable({ sideActions, userType = "internal" }: C
       cell: ({ row }) => {
         const status = row.getValue("status") as string;
         return (
-          <Badge className="white" status={status}>
+          <Badge className="white" status={complaintBadgeStatus(status)}>
             {formatStatus(status)}
           </Badge>
         );

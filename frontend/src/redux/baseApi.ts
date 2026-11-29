@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import type { BaseQueryFn } from "@reduxjs/toolkit/query";
+import type { BaseQueryFn, FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { getSession } from "next-auth/react";
 import { performLogout } from "@/utils/logout";
 import { fetchWithTimeout, resolveApiBaseUrl } from "@/utils/apiUrl";
@@ -32,7 +32,7 @@ const baseQueryWithReauth: BaseQueryFn = async (args, api, extraOptions) => {
     typeof args === "string" ? args : args?.url?.toString?.() ?? "";
   const isChangePassword = requestUrl.includes("/change-password");
 
-  if (result.error && result.error.status === 401 && !isChangePassword) {
+  if ((result.error as FetchBaseQueryError | undefined)?.status === 401 && !isChangePassword) {
     // Only log out users who actually have a session — anonymous visitors on
     // public pages (complaint, feedback, tracking) must never be sent to login.
     const session = await getSession();

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { fetchWithTimeout, resolveApiBaseUrl } from "@/utils/apiUrl";
 
 import { useState } from "react";
-import { ColumnDef } from "@tanstack/react-table";
+import { ColumnDef, type CellContext } from "@tanstack/react-table";
 import { Eye, Edit, Trash } from "lucide-react";
 
 import { DataTable } from "@/features/template/component/tableList/DataTable";
@@ -285,7 +285,7 @@ export default function FeedbackTable() {
         if (col.id === "actions") {
             return {
                 ...col,
-                cell: ({ row }) => (
+                cell: ({ row }: CellContext<Feedback, unknown>) => (
                     <div className="flex items-center gap-1">
                         <Button
                             variant="ghost"

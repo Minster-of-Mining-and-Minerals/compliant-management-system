@@ -143,7 +143,7 @@ export const userApi = baseApi.injectEndpoints({
       query: () => ({
         url: "/users/export",
         method: "GET",
-        responseHandler: (response) => response.blob(), // <-- handle file
+        responseHandler: (response: Response) => response.blob(), // <-- handle file
         cache: "no-cache",
       }),
     }),

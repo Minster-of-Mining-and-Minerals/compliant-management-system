@@ -162,12 +162,12 @@ export function ChartAreaInteractive({ dataType = "complaint" }: { dataType?: "c
 
   const [selectedSectorId, setSelectedSectorId] = React.useState<string>("");
   const [selectedCategoryId, setSelectedCategoryId] = React.useState<string | null>(null);
-  const [groupBy, setGroupBy] = React.useState<"day" | "week" | "month">("month");
+  const [groupBy, setGroupBy] = React.useState<"day" | "week" | "month" | null>("month");
 
   // Set default sector when data loads
   React.useEffect(() => {
-    if (dashboardData?.data?.sectors?.length > 0) {
-      const firstSector = dashboardData.data.sectors[0];
+    const firstSector = dashboardData?.data?.sectors?.[0];
+    if (firstSector) {
       if (!selectedSectorId && firstSector) {
         setSelectedSectorId(firstSector.sector_node_id);
       }

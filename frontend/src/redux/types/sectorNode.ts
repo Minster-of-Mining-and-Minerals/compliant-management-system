@@ -20,6 +20,12 @@ export interface SectorNode {
   head?: User; // Added head
 }
 
+/** A first-level sector with all its descendants (GET /sector-nodes/flat) */
+export interface SectorWithDescendants {
+  sector: SectorNode;
+  children: SectorNode[];
+}
+
 // ==========================
 // Create Payload
 // ==========================

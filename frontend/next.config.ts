@@ -1,9 +1,10 @@
 // next.config.ts
+import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin();
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   // Remove deprecated options
   // experimental: {
   //   appDir: true,
@@ -19,7 +20,7 @@ const nextConfig = {
   
   // Add these instead
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   
   // For Docker deployment

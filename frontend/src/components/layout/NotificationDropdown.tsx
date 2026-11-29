@@ -83,7 +83,7 @@ const NotificationItem = ({
   onClick: (n: Notification) => void;
 }) => (
   <DropdownItem
-    onClick={(e) => {
+    onClick={(e: React.MouseEvent) => {
       e.stopPropagation();
       onClick(notification);
     }}

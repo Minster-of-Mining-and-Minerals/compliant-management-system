@@ -63,7 +63,6 @@ export default function ComplaintDetailPage() {
   const [resolveComplaint, setResolveComplaint] = useState(false);
   const [markComplaint, setMarkComplaint] = useState(false);
   const [openTimeline, setOpenTimeline] = useState(true);
-  const [project_id, setProjectId] = useState("");
   const [internal_node_id, setInternalNodeId] = useState("");
   const [fileViewerState, setFileViewerState] = useState<{
     files: PreviewFile[];
@@ -96,9 +95,6 @@ export default function ComplaintDetailPage() {
     );
   }, [userId, complaint?.status, complaint]);
 
-  useEffect(() => {
-    setProjectId(complaint?.project_id);
-  }, [complaint?.project_id, complaint]);
   useBreadcrumbTitleEffect(
     complaint?.ticketing_code,
     complaint?.complaint_id
@@ -492,7 +488,7 @@ export default function ComplaintDetailPage() {
                   </h3>}
 
                   <div className="flex flex-col md:flex-row gap-4 mb-6">
-                    {actionButtons.filter((action) => hasAnyPermission(userPermissions, action.permission))
+                    {actionButtons.filter((action) => hasAnyPermission(userPermissions, action.permission as PermissionKey[]))
                       .map((action) => (
                         <button
                           key={action.key}

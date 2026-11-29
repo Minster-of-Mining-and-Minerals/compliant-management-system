@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select";
 import { TextArea } from "@/components/ui/textarea";
 import { useGetSectorNodesQuery } from "@/redux/api/sectorNodeApi";
+import type { SectorNode } from "@/redux/types/sectorNode";
 import { useEffect, useRef, useState } from "react";
 import { FileUploadField, type PendingAttachment } from "@/components/ui/FileUploadField";
 import { useGetComplaintCategoriesQuery } from "@/redux/api/complaintCategoryApi";
@@ -61,7 +62,7 @@ const FieldError = ({ message }: { message?: string }) => (
 const ComplaintPage = () => {
   // Basic form fields
   const [sectorId, setSectorId] = useState("");
-  const [departments, setDepartments] = useState([]);
+  const [departments, setDepartments] = useState<SectorNode[]>([]);
   const [departmentId, setDepartmentId] = useState("");
   const [complaintDescription, setComplaintDescription] = useState("");
   const [isPersonalInfoOpen, setIsPersonalInfoOpen] = useState(true);
@@ -100,18 +101,18 @@ const ComplaintPage = () => {
   const tHome = useTranslations("HomePage");
 
   // Fix: Extract the data array from the sector nodes response (fetch all sectors)
-  const { data: sectorNodesResponse = {} } = useGetSectorNodesQuery({ limit: 1000 });
-  const sectorNodesData = sectorNodesResponse?.data || [];
+  const { data: sectorNodesResponse } = useGetSectorNodesQuery({ limit: 1000 });
+  const sectorNodesData = sectorNodesResponse?.data ?? [];
 
   const root = sectorNodesData.filter((item) => item.parent_id === null);
   const sectors = root.flatMap((rootItem) => rootItem.children || []);
 
   // Fix: Extract the data array from the categories response
-  const { data: complaintCategoriesResponse = {} } = useGetComplaintCategoriesQuery({
+  const { data: complaintCategoriesResponse } = useGetComplaintCategoriesQuery({
     is_active: true,
     type: "external",
   });
-  const complaintCategories = complaintCategoriesResponse?.data || [];
+  const complaintCategories = complaintCategoriesResponse?.data ?? [];
 
   // Names shown on the form are looked up from the selected IDs on every render, so they
   // follow the current language (and fresh data) instead of the text saved when picked.

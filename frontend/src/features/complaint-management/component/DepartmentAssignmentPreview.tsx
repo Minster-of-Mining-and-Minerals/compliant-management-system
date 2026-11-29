@@ -75,13 +75,13 @@ export default function DepartmentAssignmentPreview({
 
     if (sector_id) {
         // If we have sector_id, get that node and its children
-        const rootNode = sectorByIdResponse?.data || sectorByIdResponse;
+        const rootNode = sectorByIdResponse;
         if (rootNode) {
             sectorNodes = rootNode.children || [];
         }
     } else {
         // Get all sector nodes
-        sectorNodes = sectorsAllResponse?.data || sectorsAllResponse || [];
+        sectorNodes = sectorsAllResponse?.data ?? [];
     }
 
     // Transform sector nodes to department format for UI compatibility

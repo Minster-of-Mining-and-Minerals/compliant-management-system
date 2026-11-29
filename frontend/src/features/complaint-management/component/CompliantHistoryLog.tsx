@@ -24,8 +24,9 @@ interface IssueHistoryLog {
     history_id: string;
     action: string;
     status_at_time: string;
+    notes?: string;
     created_at: string;
-    performed_by: User;
+    user?: User;
     escalation?: Escalation | null;
     resolution?: Resolution | null;
 }

@@ -16,7 +16,7 @@ import {
   useGetComplaintByUserIdQuery,
 } from "@/redux/api/complaintApi";
 import { Complaint } from "@/redux/types/complaint";
-import { formatStatus } from "@/utils/statusFormatter";
+import { formatStatus, complaintBadgeStatus } from "@/utils/statusFormatter";
 import { formatDate } from "@/utils/date";
 import { useSession } from "next-auth/react";
 import CreateMyComplaint from "@/components/common/modals/CreateMyComplaint";
@@ -130,7 +130,7 @@ export default function MyComplaintTable() {
       cell: ({ row }) => {
         const status = row.getValue("status") as string;
         return (
-          <Badge className="white" status={status}>
+          <Badge className="white" status={complaintBadgeStatus(status)}>
             {formatStatus(status)}
           </Badge>
         );

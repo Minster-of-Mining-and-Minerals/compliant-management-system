@@ -16,7 +16,7 @@ const isInternalRouted = (object: any): boolean =>
 /** External: pending accept. Internal: assigned accept by target/dept handler. */
 export const canInternallyMarkInProgress = (
   user_id: string,
-  issueStatus: string,
+  issueStatus: string | undefined,
   object: any,
 ): boolean => {
   if (getHandlerId(object)) return false;
@@ -37,11 +37,11 @@ export const canInternallyMarkInProgress = (
 /** Handler who accepted can assign (external workflow only) */
 export const canAssign = (
   user_id: string,
-  issueStatus: string,
+  issueStatus: string | undefined,
   object: any,
 ): boolean => {
   if (isInternalRouted(object)) return false;
-  if (TERMINAL.has(issueStatus)) return false;
+  if (TERMINAL.has(issueStatus ?? "")) return false;
   const handlerId = getHandlerId(object);
   if (!handlerId) return false;
   return handlerId === user_id;
@@ -50,10 +50,10 @@ export const canAssign = (
 /** Handler or current assignee can resolve (after accept) */
 export const canInternallyResolve = (
   user_id: string,
-  issueStatus: string,
+  issueStatus: string | undefined,
   object: any,
 ): boolean => {
-  if (TERMINAL.has(issueStatus)) return false;
+  if (TERMINAL.has(issueStatus ?? "")) return false;
   if (!getHandlerId(object)) return false;
   if (getHandlerId(object) === user_id) return true;
   if (getAssigneeId(object) === user_id) return true;
@@ -69,7 +69,7 @@ export const canInternallyResolve = (
 
 export const canEscalate = (
   user_id: string,
-  issueStatus: string,
+  issueStatus: string | undefined,
   object: any,
 ): boolean => {
   if (isInternalRouted(object)) return false;
@@ -79,7 +79,7 @@ export const canEscalate = (
 
 export const canConfirm = (
   user_id: string,
-  issueStatus: string,
+  issueStatus: string | undefined,
   object: any,
 ): boolean => {
   if (isInternalRouted(object)) return false;
@@ -90,13 +90,13 @@ export const canConfirm = (
 
 export const canReject = (
   user_id: string,
-  issueStatus: string,
+  issueStatus: string | undefined,
   object: any,
 ): boolean => canConfirm(user_id, issueStatus, object);
 
 export const canReRaise = (
   user_id: string,
-  issueStatus: string,
+  issueStatus: string | undefined,
   object: any,
 ): boolean => {
   if (isInternalRouted(object)) return false;

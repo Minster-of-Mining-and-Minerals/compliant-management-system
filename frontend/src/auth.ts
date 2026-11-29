@@ -134,7 +134,7 @@ declare module "next-auth" {
   }
 }
 
-declare module "next-auth/jwt" {
+declare module "@auth/core/jwt" {
   interface JWT {
     id?: string;
     accessToken?: string;
@@ -149,8 +149,8 @@ declare module "next-auth/jwt" {
       name: string;
       permissions: Array<{
         permission_id: string;
-        name: string;
-        key: string;
+        resource: string;
+        action: string;
       }>;
     }>;
   }

@@ -102,8 +102,8 @@ export function ChartBarMixed({ dataType = "complaint" }: { dataType?: "complain
 
   // Set default sector when data loads
   React.useEffect(() => {
-    if (dashboardData?.data?.sectors?.length > 0) {
-      const firstSector = dashboardData.data.sectors[0];
+    const firstSector = dashboardData?.data?.sectors?.[0];
+    if (firstSector) {
       if (!selectedSectorId && firstSector) {
         setSelectedSectorId(firstSector.sector_node_id);
       }
@@ -488,7 +488,7 @@ export function ChartBarMixed({ dataType = "complaint" }: { dataType?: "complain
               <div key={item.status} className="flex items-center gap-1 text-xs">
                 <div
                   className="w-3 h-3 rounded-sm"
-                  style={{ backgroundColor: statusConfig.color }}
+                  style={{ backgroundColor: statusConfig && "color" in statusConfig ? statusConfig.color : undefined }}
                 />
                 <span className="flex items-center gap-1">
                   {/* {getStatusIcon(item.status)} */}

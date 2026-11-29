@@ -40,8 +40,8 @@ export function ChartPieInteractive({ dataType = "complaint" }: { dataType?: "co
 
   // Set default sector when data loads
   React.useEffect(() => {
-    if (dashboardData?.data?.sectors?.length > 0) {
-      const firstSector = dashboardData.data.sectors[0];
+    const firstSector = dashboardData?.data?.sectors?.[0];
+    if (firstSector) {
       if (!selectedSectorId && firstSector) {
         setSelectedSectorId(firstSector.sector_node_id);
       }

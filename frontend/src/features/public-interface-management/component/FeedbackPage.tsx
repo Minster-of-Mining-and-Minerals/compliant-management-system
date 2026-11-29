@@ -38,8 +38,8 @@ const FeedbackPage = () => {
   const locale = useLocale();
 
   // RTK Queries - Fix: Extract data from response
-  const { data: sectorNodesResponse = {}, isLoading: sectorsLoading, isError: sectorsError } = useGetSectorNodesQuery({ limit: 1000 }); // paginated (default 10) — the picker needs every sector
-  const sectorNodesData = sectorNodesResponse?.data || [];
+  const { data: sectorNodesResponse, isLoading: sectorsLoading, isError: sectorsError } = useGetSectorNodesQuery({ limit: 1000 }); // paginated (default 10) — the picker needs every sector
+  const sectorNodesData = sectorNodesResponse?.data ?? [];
 
   const [createFeedback, { isLoading: isSubmitting }] = useCreateFeedbackMutation();
   const tCaptcha = useTranslations("Captcha");
