@@ -26,11 +26,13 @@ const STANDARD_ROLES = [
   {
     name: "Sector Head",
     description:
-      "Leads a sector or department: handles its complaints, assigns them within the sector and resolves them.",
+      "Leads a sector or department: handles its complaints, assigns them within the sector, resolves them and manages the sector representatives.",
     permissions: [
       "complaint:create", "complaint:read_own", "complaint:read_all",
       "complaint:accept", "complaint:assign", "complaint:update", "complaint:resolve",
-      "sector:read", "sector_representative:read",
+      "sector:read",
+      "sector_representative:read", "sector_representative:create", "sector_representative:update",
+      "sector_representative:delete", "sector_representative:delegate", "sector_representative:relegate",
       "feedback:read",
       "dashboard:view",
     ],

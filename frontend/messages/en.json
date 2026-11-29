@@ -263,6 +263,20 @@
       "close": "Close",
       "noPreview": "Preview not available for this file type.",
       "download": "Download file instead"
+    },
+    "ticketImage": {
+      "upload": "Upload ticket image",
+      "uploadButton": "Upload image",
+      "uploadHint": "Use the image you downloaded after filing, or a photo of it",
+      "reading": "Reading the image...",
+      "found": "Ticket {ticket} found in the image",
+      "imageErrors": {
+        "not_image": "Please choose an image file (PNG or JPG).",
+        "too_large": "This image is too large. Please choose one under 15 MB.",
+        "unreadable": "This image could not be opened. Try a PNG or JPG file.",
+        "no_qr": "We could not find a ticket QR code in this image. Try a clearer photo, or type the ticket number.",
+        "not_ticket": "The QR code in this image is not a complaint ticket. Type the ticket number instead."
+      }
     }
   },
   "Feedback": {

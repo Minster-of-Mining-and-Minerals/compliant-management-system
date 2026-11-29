@@ -13,7 +13,15 @@ const {
   getUserTypes,
   getUserPositions,
 } = require("../../controllers/user-controllers/userController");
-const { authenticateToken, checkPermission } = require("../../middlewares/authMiddleware");
+const { authenticateToken, checkPermission, checkAnyPermission } = require("../../middlewares/authMiddleware");
+
+// Listing staff needs a signed-in user who manages users or assigns complaints;
+// one user record is open to that user themselves or to user managers.
+const canListUsers = [authenticateToken, checkAnyPermission([["users", "read"], ["complaint", "assign"]])];
+const canReadUser = [authenticateToken, (req, res, next) =>
+  req.params.id === req.user.user_id || req.user.permissions.includes("users:read")
+    ? next()
+    : res.status(403).json({ success: false, message: "Access denied: Required permission users:read" })];
 const { watchAuditFailures } = require("../../services/adminAuditService");
 const { validate: isUuid } = require("uuid");
 const { validateUpdateUser } = require("../../validators/user-validators/userValidator");
@@ -78,7 +86,7 @@ router.get("/positions", getUserPositions);
  *       200:
  *         description: List of users
  */
-router.get("/", getUsers);
+router.get("/", ...canListUsers, getUsers);
 
 router.get("/same-sector", authenticateToken, getSameSectorUsers);
 
@@ -99,7 +107,7 @@ router.get("/same-sector", authenticateToken, getSameSectorUsers);
  *       200:
  *         description: User details
  */
-router.get("/:id", getUserById);
+router.get("/:id", ...canReadUser, getUserById);
 
 /**
  * @swagger

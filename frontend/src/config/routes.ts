@@ -3,6 +3,8 @@ import { PermissionKey } from "@/lib/permissions";
 
 export interface RouteConfig {
   path: string;
+  /** Match only pages below path, not path itself (e.g. one sector, not the sector list) */
+  nestedOnly?: boolean;
   permissions?: {
     anyPermissions?: PermissionKey[];
     allPermissions?: PermissionKey[];
@@ -33,6 +35,15 @@ export const routePermissions: RouteConfig[] = [
     path: "/compliants",
     permissions: {
       anyPermissions: ["COMPLAINT:READ_ALL"],
+    },
+  },
+  {
+    // One sector: sector heads manage their own sector here. The sector list and
+    // the rest of Base Data stay with administrators (next rule).
+    path: "/basedata/sectors",
+    nestedOnly: true,
+    permissions: {
+      anyPermissions: ["SECTOR:READ"],
     },
   },
   {
@@ -88,7 +99,8 @@ export const routePermissions: RouteConfig[] = [
 export function getPermissionsForPath(path: string) {
   const normalized = path.replace(/^\/(en|am)(?=\/|$)/, "") || "/";
   const route = routePermissions.find(
-    (r) => normalized === r.path || normalized.startsWith(`${r.path}/`),
+    (r) =>
+      normalized.startsWith(`${r.path}/`) || (!r.nestedOnly && normalized === r.path),
   );
   return route?.permissions;
 }

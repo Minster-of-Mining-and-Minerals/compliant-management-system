@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { SearchableSelect, SelectOption } from "@/components/ui/searchable-select";
 import { useGetUsersQuery, useGetUserTypesQuery } from "@/redux/api/userApi";
 import { useAssignRepresentativeMutation } from "@/redux/api/sectorRepresentativeApi";
-import { useUpdateSectorNodeMutation } from "@/redux/api/sectorNodeApi";
+import { useGetSectorNodeUsersQuery, useUpdateSectorNodeMutation } from "@/redux/api/sectorNodeApi";
+import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 
 interface Props {
@@ -25,7 +26,20 @@ export function AssignRepresentativeModal({ isOpen, onClose, sectorNodeId, isHea
   const userTypeId = userTypes?.find(
     (type: any) => type.name === "internal"
   )?.user_type_id;
-  const { data: users, isLoading: usersLoading } = useGetUsersQuery({ is_active: true, user_type_id: userTypeId, page: 1, limit: 1000 });
+  const { data: session } = useSession();
+  // A head can be anyone on the staff (administrators only); a representative
+  // must belong to this sector, and nobody can appoint themselves.
+  const { data: allStaff, isLoading: allStaffLoading } = useGetUsersQuery(
+    { is_active: true, user_type_id: userTypeId, page: 1, limit: 1000 },
+    { skip: !isOpen || !isHead || !userTypeId },
+  );
+  const { data: sectorStaff = [], isLoading: sectorStaffLoading } = useGetSectorNodeUsersQuery(sectorNodeId, {
+    skip: !isOpen || isHead || !sectorNodeId,
+  });
+  const candidates = isHead
+    ? allStaff?.data ?? []
+    : sectorStaff.filter((u) => u.is_active && u.user_id !== session?.user?.id);
+  const usersLoading = isHead ? allStaffLoading : sectorStaffLoading;
   const [assign, { isLoading: isAssigning }] = useAssignRepresentativeMutation();
   const [updateSectorNode, { isLoading: isUpdatingSector }] = useUpdateSectorNodeMutation();
   const submitting = isAssigning || isUpdatingSector;
@@ -33,13 +47,13 @@ export function AssignRepresentativeModal({ isOpen, onClose, sectorNodeId, isHea
   const [selectedUser, setSelectedUser] = useState<SelectOption | null>(null);
 
 
-  const userOptions: SelectOption[] = users?.data
-    ?.filter(u => !headId || u.user_id !== headId || isHead)
+  const userOptions: SelectOption[] = candidates
+    .filter(u => !headId || u.user_id !== headId || isHead)
     .map(u => ({
       value: u.user_id,
       label: u.full_name,
       data: { description: u.email }
-    })) || [];
+    }));
 
   const handleAssign = async () => {
     if (!selectedUser) return;

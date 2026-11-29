@@ -15,7 +15,8 @@ const {
   getMySectorDepartments,
 } = require("../../controllers/sector-controllers/sectorController");
 
-const { authenticateToken, checkPermission } = require("../../middlewares/authMiddleware");
+const { authenticateToken, checkPermission, checkAnyPermission } = require("../../middlewares/authMiddleware");
+const { requireSectorCreateScope, requireSectorChangeScope } = require("../../middlewares/sectorScope");
 
 const {
   validateCreateSectorNode,
@@ -113,7 +114,7 @@ router.get("/children-users/:id", authenticateToken, getSectorNodeChildrenUsers)
  *       200:
  *         description: List of users directly under the sector node
  */
-router.get("/users/:id", authenticateToken, getSectorNodeUsers);
+router.get("/users/:id", authenticateToken, checkAnyPermission([["users", "read"], ["sector_representative", "create"]]), getSectorNodeUsers);
 
 /**
  * @swagger
@@ -161,7 +162,7 @@ router.get("/:id", getSectorNodeById);
  *       201:
  *         description: Sector node created successfully
  */
-router.post("/", authenticateToken, checkPermission("sector", "create"), validateCreateSectorNode, createSectorNode);
+router.post("/", authenticateToken, checkPermission("sector", "create"), validateCreateSectorNode, requireSectorCreateScope, createSectorNode);
 
 /**
  * @swagger
@@ -197,7 +198,7 @@ router.post("/", authenticateToken, checkPermission("sector", "create"), validat
  *       200:
  *         description: Sector node updated successfully
  */
-router.put("/:id", authenticateToken, checkPermission("sector", "update"), validateUpdateSectorNode, updateSectorNode);
+router.put("/:id", authenticateToken, checkPermission("sector", "update"), validateUpdateSectorNode, requireSectorChangeScope, updateSectorNode);
 
 /**
  * @swagger
@@ -216,7 +217,7 @@ router.put("/:id", authenticateToken, checkPermission("sector", "update"), valid
  *       200:
  *         description: Sector node deactivated successfully
  */
-router.delete("/:id", authenticateToken, checkPermission("sector", "delete"), deleteSectorNode);
+router.delete("/:id", authenticateToken, checkPermission("sector", "delete"), requireSectorChangeScope, deleteSectorNode);
 
 /**
  * @swagger
@@ -235,6 +236,6 @@ router.delete("/:id", authenticateToken, checkPermission("sector", "delete"), de
  *       200:
  *         description: Sector node status updated
  */
-router.patch("/:id/toggle-status", authenticateToken, checkPermission("sector", "update"), toggleSectorNodeActiveStatus);
+router.patch("/:id/toggle-status", authenticateToken, checkPermission("sector", "update"), requireSectorChangeScope, toggleSectorNodeActiveStatus);
 
 module.exports = router;

@@ -50,7 +50,12 @@ export default function SectorNodeDetail() {
 
   // Check permissions for each tab SECTOR_REPRESENTATIVE
   const canViewChildren = useMemo(() =>
-    check({ anyPermissions: ["SECTORs:READ"] }),
+    check({ anyPermissions: ["SECTOR:READ"] }),
+    [check]);
+
+  // Only Base Data administrators can open the sector list (see config/routes.ts)
+  const canOpenSectorList = useMemo(() =>
+    check({ allPermissions: ["SECTOR:READ", "SECTOR:UPDATE", "COMPLAINT_CATEGORIES:READ", "COMPLAINT_CATEGORIES:UPDATE"] }),
     [check]);
 
   const canViewRepresentatives = useMemo(() =>
@@ -114,7 +119,7 @@ export default function SectorNodeDetail() {
 
         {/* Header Navigation */}
         <div className="dark:border-border flex items-center gap-4 mb-6 pb-4 border-b border-[#DCE7F1]">
-          <Button variant="outline" size="icon" onClick={() => router.push("/basedata/sectors")} className="shrink-0">
+          <Button variant="outline" size="icon" aria-label="Back" onClick={() => (canOpenSectorList ? router.push("/basedata/sectors") : router.back())} className="shrink-0">
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
@@ -175,7 +180,7 @@ export default function SectorNodeDetail() {
               )}
             </div>
             {!head ? (
-              <PermissionGuard requireAll={["SECTOR_REPRESENTATIVE:CREATE"]}>
+              <PermissionGuard requireAll={["SECTOR:UPDATE"]}>
                 <Button variant="default" className="shrink-0" onClick={() => openAssignModal(true)}>
                   <UserPlus className="w-4 h-4 mr-2" />
                   Assign Head
@@ -183,7 +188,7 @@ export default function SectorNodeDetail() {
               </PermissionGuard>
             ) : (
               <div className="flex items-center gap-2">
-                <PermissionGuard requireAll={["SECTOR_REPRESENTATIVE:UPDATE"]}>
+                <PermissionGuard requireAll={["SECTOR:UPDATE"]}>
                   <Button variant="outline" size="sm" className="shrink-0" onClick={() => openAssignModal(true)}>
                     <Edit className="w-4 h-4 mr-2" />
                     Change Head

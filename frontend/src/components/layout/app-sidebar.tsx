@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { ChevronRight, X } from "lucide-react";
 
-import { NAVIGATION, NavItem } from "@/navigation.config";
+import { MY_SECTOR_ID, NAVIGATION, NavItem } from "@/navigation.config";
+import { useSession } from "next-auth/react";
 import { canAccessItem } from "@/lib/can-access";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useGetMySurveysQuery } from "@/redux/api/surveyApi";
@@ -96,9 +97,17 @@ export function AppSidebar() {
     return () => tablet.removeEventListener("change", apply);
   }, []);
 
+  // "My Sector" points at the user's own department, or else their sector
+  const { data: session } = useSession();
+  const mySectorId =
+    session?.user?.department?.sector_node_id ?? session?.user?.sector?.sector_node_id;
+
   const visibleNav = NAVIGATION.filter((item) =>
-    canAccessItem(item, userPermissions)
+    canAccessItem(item, userPermissions) && (!item.url.includes(MY_SECTOR_ID) || Boolean(mySectorId))
   ).map((item) => ({
+    ...item,
+    url: mySectorId ? item.url.replace(MY_SECTOR_ID, mySectorId) : item.url,
+  })).map((item) => ({
     ...item,
     children: item.children?.filter((c) =>
       canAccessItem(c, userPermissions)

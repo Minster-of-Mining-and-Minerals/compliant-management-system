@@ -7,6 +7,10 @@
  *
  *   npm run test:db:reset                      recreate <DB_NAME>_test and migrate it
  *   npm run test:integration:audit             recreate it, then run the admin audit tests
+ *   npm run test:integration:sectors           recreate, seed (--seed), run the sector access tests
+ *
+ * --seed also runs every seeder plus the sample staff accounts, so tests can
+ * use the standard roles, sectors and accounts.
  *
  * Uses the same server and credentials as .env. The test database name is
  * TEST_DB_NAME, or DB_NAME + "_test". For safety it only ever drops a database
@@ -77,6 +81,16 @@ const run = (command, args, env) => {
   if (migrateStatus !== 0) fail("migrations failed on the test database.");
   console.log(`test-db: ${testDbName} is migrated and empty`);
 
+  // 2b. Optionally seed it like a fresh server, plus the sample staff accounts
+  if (process.argv.includes("--seed")) {
+    const dbEnv = { DB_NAME: testDbName, NODE_ENV: "test" };
+    if (run("npx", ["sequelize-cli", "db:seed:all", "--env", "test"], dbEnv) !== 0) fail("seeders failed.");
+    const staff = ["sequelize-cli", "db:seed", "--env", "test", "--seeders-path", "seeders/demo",
+      "--seed", "20261129100100-demo-staff-accounts.js"];
+    if (run("npx", staff, dbEnv) !== 0) fail("sample staff accounts failed.");
+    console.log(`test-db: ${testDbName} is seeded`);
+  }
+
   // 3. Optionally run a test file against it
   const runIndex = process.argv.indexOf("--run");
   if (runIndex !== -1) {
@@ -86,6 +100,7 @@ const run = (command, args, env) => {
     process.exit(
       run("node", ["--test", "--test-force-exit", "--test-concurrency=1", testFile], {
         ADMIN_AUDIT_TEST_DATABASE_URL: url,
+        TEST_DATABASE_URL: url,
         NODE_ENV: "test",
       }),
     );

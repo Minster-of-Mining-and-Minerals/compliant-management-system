@@ -10,6 +10,10 @@ export const canAccessItem = (
   item: NavItem,
   userPermissions: readonly PermissionKey[],
 ): boolean => {
+  if (item.hideWithAllPermissions && hasAllPermissions(userPermissions, item.hideWithAllPermissions)) {
+    return false;
+  }
+
   if (item.onlyPermissions) {
     return hasOnlyPermissions(userPermissions, item.onlyPermissions);
   }

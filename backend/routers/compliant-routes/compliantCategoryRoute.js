@@ -1,6 +1,13 @@
 "use strict";
 const express = require("express");
 const router = express.Router();
+const { authenticateToken, checkPermission } = require("../../middlewares/authMiddleware");
+
+// Reading categories stays public (the public complaint form lists them);
+// every change needs a signed-in user with the matching permission.
+const canCreate = [authenticateToken, checkPermission("complaint_categories", "create")];
+const canUpdate = [authenticateToken, checkPermission("complaint_categories", "update")];
+const canDelete = [authenticateToken, checkPermission("complaint_categories", "delete")];
 
 const {
   createComplaintCategory,
@@ -150,7 +157,7 @@ router.get("/:id", validateIdParam, getComplaintCategoryById);
  *       500:
  *         description: Server error
  */
-router.post("/", validateCreateComplaintCategory, createComplaintCategory);
+router.post("/", ...canCreate, validateCreateComplaintCategory, createComplaintCategory);
 
 /**
  * @swagger
@@ -208,6 +215,7 @@ router.post("/", validateCreateComplaintCategory, createComplaintCategory);
  */
 router.put(
   "/:id",
+  ...canUpdate,
   validateIdParam,
   validateUpdateComplaintCategory,
   updateComplaintCategory
@@ -238,7 +246,7 @@ router.put(
  *       500:
  *         description: Server error
  */
-router.delete("/:id", validateIdParam, deleteComplaintCategory);
+router.delete("/:id", ...canDelete, validateIdParam, deleteComplaintCategory);
 
 /**
  * @swagger
@@ -280,6 +288,7 @@ router.delete("/:id", validateIdParam, deleteComplaintCategory);
  */
 router.patch(
   "/:id/toggle-status",
+  ...canUpdate,
   validateIdParam,
   toggleComplaintCategoryActiveStatus
 );

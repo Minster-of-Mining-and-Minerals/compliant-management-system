@@ -30,8 +30,9 @@ const createComplaintCategorySchema = Joi.object({
     "string.max": "Amharic description must not exceed 500 characters.",
   }),
 
-  type: Joi.string().min(3).max(500).required().messages({
+  type: Joi.string().valid("internal", "external").required().messages({
     "string.empty": "Type must be selected.",
+    "any.only": "Type must be internal or external.",
   }),
 
   is_active: Joi.boolean().optional().messages({

@@ -3,7 +3,7 @@
 const { SectorNode, User, SectorRepresentative, sequelize } = require("../../models");
 const { v4: uuidv4, validate: isUuid } = require("uuid");
 const { Op } = require("sequelize");
-const { getDepartmentsInFilerSector, resolveFilerSectorNodeId } = require("../../services/sectorScopeService");
+const { getDepartmentsInFilerSector, resolveFilerSectorNodeId, getSectorSubtreeIds } = require("../../services/sectorScopeService");
 const { fieldChanges, recordAdminEvent } = require("../../services/adminAuditService");
 
 const departmentSnapshot = (node) => ({
@@ -540,11 +540,6 @@ const getSectorNodeUsers = async (req, res) => {
 
     const node = await SectorNode.findByPk(id, {
       include: [
-        {
-          model: User,
-          as: "users",
-          attributes: { exclude: ["password"] },
-        },
         { model: SectorNode, as: "parent" },
         { model: SectorNode, as: "children" },
       ],
@@ -557,12 +552,22 @@ const getSectorNodeUsers = async (req, res) => {
       });
     }
 
+    // Staff of this sector and everything under it (by sector or department)
+    const subtree = await getSectorSubtreeIds(id);
+    const users = await User.findAll({
+      where: {
+        [Op.or]: [{ sector_node_id: subtree }, { department_id: subtree }],
+      },
+      attributes: ["user_id", "full_name", "email", "is_active", "sector_node_id", "department_id"],
+      order: [["full_name", "ASC"]],
+    });
+
     return res.status(200).json({
       success: true,
       message: "Sector node users fetched successfully",
       data: {
         sector_node: node.get({ plain: true }),
-        users: node.users ? node.users.map(u => u.get({ plain: true })) : [],
+        users: users.map(u => u.get({ plain: true })),
       },
     });
   } catch (error) {

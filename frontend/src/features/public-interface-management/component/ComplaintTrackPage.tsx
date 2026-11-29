@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,7 +12,9 @@ import {
   Circle,
   Search,
   XCircle,
+  ImageUp,
 } from "lucide-react";
+import { readTicketFromImage } from "../ticketImage";
 import { getFileUrl, getFileType } from "@/utils/fileUrl";
 import { useGetComplaintByTicketingCodeQuery } from "@/redux/api/complaintApi";
 import { useSearchParams } from "next/navigation";
@@ -301,6 +303,9 @@ const ComplaintTrackPage = () => {
   const locale = useLocale();
   const [trackingId, setTrackingId] = useState("");
   const [inputError, setInputError] = useState("");
+  const [readingImage, setReadingImage] = useState(false);
+  const [imageStatus, setImageStatus] = useState("");
+  const ticketImageInput = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<{ url: string; name: string; type: string } | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
 
@@ -331,6 +336,31 @@ const ComplaintTrackPage = () => {
     }
     setInputError("");
     router.push(`/track-complaint?ticketNumber=${encodeURIComponent(trackingId.trim())}`);
+  };
+
+  // The downloaded ticket image carries a QR code with the ticket number; it is
+  // read in the browser and never uploaded (see ../ticketImage.ts)
+  const handleTicketImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // choosing the same file again should read it again
+    if (!file) return;
+    setInputError("");
+    setImageStatus("");
+    setReadingImage(true);
+    try {
+      const result = await readTicketFromImage(file);
+      if (!result.ok) {
+        setInputError(t(`ticketImage.imageErrors.${result.reason}`));
+        return;
+      }
+      setTrackingId(result.ticket);
+      setImageStatus(t("ticketImage.found", { ticket: result.ticket }));
+      router.push(`/track-complaint?ticketNumber=${encodeURIComponent(result.ticket)}`);
+    } catch {
+      setInputError(t("ticketImage.imageErrors.unreadable"));
+    } finally {
+      setReadingImage(false);
+    }
   };
 
   const getFiles = (attachments: AttachmentWrapper[] = []) => {
@@ -379,7 +409,7 @@ const ComplaintTrackPage = () => {
       {/* Tracking Input */}
       <form
         onSubmit={handleTrack}
-        className="mx-auto mt-8 max-w-2xl text-left"
+        className="mx-auto mt-8 max-w-3xl text-left"
       >
         <label htmlFor="trackingId" className="sr-only">
           {t("trackingId")}
@@ -399,16 +429,42 @@ const ComplaintTrackPage = () => {
               className="h-12 border-0 shadow-none font-mono text-base tracking-wide text-slate-900 focus-visible:ring-2 focus-visible:ring-primary/30"
             />
           </div>
-          <Button
-            type="submit"
-            disabled={isFetching}
-            className="h-12 px-7 bg-primary hover:bg-primary/90 text-white text-base font-semibold rounded-lg"
-          >
-            <Search className="w-4 h-4 mr-2" />
-            {isFetching ? t("loading") : t("track")}
-          </Button>
+          {/* Phone: the two buttons share a row under the field; wider screens: one row */}
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <input
+              ref={ticketImageInput}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={handleTicketImage}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={readingImage || isFetching}
+              onClick={() => ticketImageInput.current?.click()}
+              title={t("ticketImage.uploadHint")}
+              aria-describedby="ticketImageHint"
+              className="h-12 px-4 whitespace-nowrap rounded-lg border-slate-300 bg-white text-primary text-[15px] font-semibold hover:bg-slate-50 hover:text-primary"
+            >
+              <ImageUp className="w-[18px] h-[18px] mr-2" aria-hidden="true" />
+              {readingImage ? t("ticketImage.reading") : t("ticketImage.uploadButton")}
+            </Button>
+            <Button
+              type="submit"
+              disabled={isFetching}
+              className="h-12 px-6 whitespace-nowrap bg-primary hover:bg-primary/90 text-white text-base font-semibold rounded-lg"
+            >
+              <Search className="w-4 h-4 mr-2" aria-hidden="true" />
+              {isFetching ? t("loading") : t("track")}
+            </Button>
+          </div>
         </div>
-        {inputError && <p className="mt-2 text-sm font-medium text-red-200">{inputError}</p>}
+        <p id="ticketImageHint" className="sr-only">{t("ticketImage.uploadHint")}</p>
+        <p role="status" aria-live="polite" className="sr-only">{readingImage ? t("ticketImage.reading") : imageStatus}</p>
+        {inputError && <p role="alert" className="mt-2 text-center text-sm font-medium text-red-200">{inputError}</p>}
       </form>
     </PublicPageBanner>
 

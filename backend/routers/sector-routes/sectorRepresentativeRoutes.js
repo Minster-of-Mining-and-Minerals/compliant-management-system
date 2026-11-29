@@ -18,7 +18,12 @@ const {
     validateUpdateRepresentative,
 } = require("../../validators/sector-validators/representativeValidator");
 
-const { authenticateToken } = require("../../middlewares/authMiddleware");
+const { authenticateToken, checkPermission, requireGlobalAdmin } = require("../../middlewares/authMiddleware");
+const {
+    requireRepresentativeAssignScope,
+    requireRepresentativeChangeScope,
+    requireSelfOrRepresentativeRead,
+} = require("../../middlewares/sectorScope");
 
 /**
  * @swagger
@@ -63,7 +68,7 @@ const { authenticateToken } = require("../../middlewares/authMiddleware");
  *       400:
  *         description: Validation error
  */
-router.post("/", authenticateToken, validateAssignRepresentative, assignRepresentative);
+router.post("/", authenticateToken, checkPermission("sector_representative", "create"), validateAssignRepresentative, requireRepresentativeAssignScope, assignRepresentative);
 
 /**
  * @swagger
@@ -101,7 +106,7 @@ router.post("/", authenticateToken, validateAssignRepresentative, assignRepresen
  *       200:
  *         description: Representative updated successfully
  */
-router.put("/:id", authenticateToken, validateUpdateRepresentative, updateRepresentative);
+router.put("/:id", authenticateToken, checkPermission("sector_representative", "update"), validateUpdateRepresentative, requireRepresentativeChangeScope, updateRepresentative);
 
 /**
  * @swagger
@@ -120,7 +125,7 @@ router.put("/:id", authenticateToken, validateUpdateRepresentative, updateRepres
  *       200:
  *         description: Representative removed successfully
  */
-router.delete("/:id", authenticateToken, removeRepresentative);
+router.delete("/:id", authenticateToken, checkPermission("sector_representative", "delete"), requireRepresentativeChangeScope, removeRepresentative);
 
 /**
  * @swagger
@@ -146,7 +151,7 @@ router.delete("/:id", authenticateToken, removeRepresentative);
  *       200:
  *         description: List of sector representatives
  */
-router.get("/sector/:sector_id", authenticateToken, getSectorRepresentatives);
+router.get("/sector/:sector_id", authenticateToken, checkPermission("sector_representative", "read"), getSectorRepresentatives);
 
 /**
  * @swagger
@@ -168,7 +173,7 @@ router.get("/sector/:sector_id", authenticateToken, getSectorRepresentatives);
  *       200:
  *         description: List of user representative assignments
  */
-router.get("/user/:user_id", authenticateToken, getUserRepresentativeAssignments);
+router.get("/user/:user_id", authenticateToken, requireSelfOrRepresentativeRead, getUserRepresentativeAssignments);
 
 /**
  * @swagger
@@ -191,7 +196,7 @@ router.get("/user/:user_id", authenticateToken, getUserRepresentativeAssignments
  *       200:
  *         description: User authority info
  */
-router.get("/check-authority/:sector_id/:user_id", authenticateToken, checkUserAuthority);
+router.get("/check-authority/:sector_id/:user_id", authenticateToken, requireSelfOrRepresentativeRead, checkUserAuthority);
 
 /**
  * @swagger
@@ -203,6 +208,6 @@ router.get("/check-authority/:sector_id/:user_id", authenticateToken, checkUserA
  *       200:
  *         description: Expired representatives cleaned
  */
-router.post("/clean-expired", authenticateToken, cleanExpiredRepresentatives);
+router.post("/clean-expired", authenticateToken, requireGlobalAdmin, cleanExpiredRepresentatives);
 
 module.exports = router;

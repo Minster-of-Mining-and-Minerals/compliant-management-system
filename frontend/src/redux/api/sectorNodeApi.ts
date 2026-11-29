@@ -125,7 +125,8 @@ export const sectorNodeApi = baseApi.injectEndpoints({
      * --------------------------- */
     getSectorNodeUsers: builder.query<User[], string>({
       query: (id) => `/sector-nodes/users/${id}`,
-      transformResponse: (response: any): User[] => response.data,
+      // the endpoint answers { data: { sector_node, users } }
+      transformResponse: (response: { data?: { users?: User[] } }): User[] => response.data?.users ?? [],
       providesTags: (_r, _e, id) => [{ type: "SectorNode", id }, "SectorNode"],
     }),
 

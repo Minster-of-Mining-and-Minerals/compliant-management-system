@@ -25,8 +25,18 @@ export type NavItem = {
   anyPermissions?: PermissionKey[];
   allPermissions?: PermissionKey[];
   onlyPermissions?: PermissionKey[];
+  /** Hidden from users who have all of these (e.g. administrators, who already see the full menu) */
+  hideWithAllPermissions?: PermissionKey[];
   children?: NavItem[];
 };
+
+// Everything under /basedata needs all of these (see config/routes.ts)
+const BASE_DATA_ADMIN: PermissionKey[] = [
+  "SECTOR:READ", "SECTOR:UPDATE", "COMPLAINT_CATEGORIES:READ", "COMPLAINT_CATEGORIES:UPDATE",
+];
+
+/** Placeholder in a url, replaced by the signed-in user's own department or sector id */
+export const MY_SECTOR_ID = ":mySectorId";
 
 export const NAVIGATION: NavItem[] = [
   {
@@ -76,8 +86,7 @@ export const NAVIGATION: NavItem[] = [
     section: "Administration",
     url: "/basedata",
     icon: FileText,
-    // Shown if the user can see either section; each child is filtered by its own permission
-    anyPermissions: ["SECTOR:READ", "COMPLAINT_CATEGORIES:READ"],
+    allPermissions: BASE_DATA_ADMIN,
     children: [
       {
         title: "Sectors",
@@ -92,6 +101,15 @@ export const NAVIGATION: NavItem[] = [
         allPermissions: ["COMPLAINT_CATEGORIES:READ"],
       },
     ],
+  },
+  {
+    // Sector heads: their own sector page, to manage its representatives
+    title: "My Sector",
+    section: "Administration",
+    url: `/basedata/sectors/${MY_SECTOR_ID}`,
+    icon: Building2,
+    allPermissions: ["SECTOR:READ", "SECTOR_REPRESENTATIVE:CREATE"],
+    hideWithAllPermissions: BASE_DATA_ADMIN,
   },
   {
     title: "Users",
