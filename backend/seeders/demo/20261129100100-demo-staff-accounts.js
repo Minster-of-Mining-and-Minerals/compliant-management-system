@@ -13,9 +13,9 @@ const bcrypt = require("bcrypt");
  * Sector positions matter as much as roles:
  * - officer and viewer are managing representatives of Central Admin, so they
  *   see complaints across the whole Ministry;
- * - the GIE head is set as head of the GIE sector;
- * - the handler is a plain (non-managing) GIE representative and sees only the
- *   complaints assigned to them;
+ * - each of MoM, GIE and MIDI gets a head (set as head of that sector) and a
+ *   case handler (a plain, non-managing representative who sees only the
+ *   complaints assigned to them);
  * - the auditor has no sector, because the audit log is only open to accounts
  *   without one.
  */
@@ -23,15 +23,25 @@ const SECTORS = {
   centralAdmin: "c991de46-1e0c-4027-8152-deadc08abd2d",
   ministry: "2c5ede6b-142b-4db7-847a-77d34a89c0ef",
   gie: "c1934d0d-b316-406f-a599-e6282b08ad4b",
+  midi: "d222bb63-c832-4889-89ae-cdf8a09b5cdb",
 };
+
+// A head and a case handler for each of the three sectors under Central Admin
+const SECTOR_STAFF = [
+  { key: "mom", label: "MoM", id: SECTORS.ministry },
+  { key: "gie", label: "GIE", id: SECTORS.gie },
+  { key: "midi", label: "MIDI", id: SECTORS.midi },
+].flatMap(({ key, label, id }) => [
+  { email: `mom.head.${key}@gmail.com`, full_name: `${label} Sector Head`, role: "Sector Head",
+    sector: id, headOf: id },
+  { email: `mom.handler.${key}@gmail.com`, full_name: `${label} Case Handler`, role: "Case Handler",
+    sector: id, representativeOf: id, canManage: false },
+]);
 
 const ACCOUNTS = [
   { email: "mom.officer@gmail.com", full_name: "Complaint Officer", role: "Complaint Officer",
     sector: SECTORS.ministry, representativeOf: SECTORS.centralAdmin, canManage: true },
-  { email: "mom.head.gie@gmail.com", full_name: "GIE Sector Head", role: "Sector Head",
-    sector: SECTORS.gie, headOf: SECTORS.gie },
-  { email: "mom.handler.gie@gmail.com", full_name: "GIE Case Handler", role: "Case Handler",
-    sector: SECTORS.gie, representativeOf: SECTORS.gie, canManage: false },
+  ...SECTOR_STAFF,
   { email: "mom.surveys@gmail.com", full_name: "Survey Manager", role: "Survey Manager",
     sector: SECTORS.ministry },
   { email: "mom.viewer@gmail.com", full_name: "Management Viewer", role: "Management Viewer",

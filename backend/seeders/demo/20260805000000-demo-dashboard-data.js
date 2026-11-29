@@ -155,7 +155,7 @@ module.exports = {
 
         feedbacks.push({
           feedback_id: uuidv4(),
-          full_name: `Demo User ${i}`,
+          full_name: `Sample Citizen ${i}`,
           feedback: `This is a demo feedback ${i}. I found the service to be ${rating >= 4 ? 'excellent' : (rating >= 3 ? 'okay' : 'needing improvement')}.`,
           rating: rating,
           sector_node_id: sectorId,
@@ -185,7 +185,7 @@ module.exports = {
         { transaction }
       );
       await queryInterface.sequelize.query(
-        `DELETE FROM feedbacks WHERE full_name LIKE 'Demo User %'`,
+        `DELETE FROM feedbacks WHERE full_name LIKE 'Sample Citizen %' OR full_name LIKE 'Demo User %'`,
         { transaction }
       );
       await queryInterface.sequelize.query(
