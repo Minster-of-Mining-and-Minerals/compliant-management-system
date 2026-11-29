@@ -463,10 +463,26 @@ const getUsers = async (req, res) => {
       offset: offset,
     });
 
+    // Active roles for this page of users. Loaded separately so that a user with
+    // several roles does not count twice against the page limit.
+    const userRoles = users.length
+      ? await UserRoles.findAll({
+          where: { user_id: users.map((u) => u.user_id), is_active: true },
+          attributes: ["user_id"],
+          include: [{ model: Role, as: "role", attributes: ["role_id", "name"], required: true }],
+        })
+      : [];
+    const rolesByUser = new Map();
+    for (const { user_id, role } of userRoles) {
+      if (!rolesByUser.has(user_id)) rolesByUser.set(user_id, []);
+      rolesByUser.get(user_id).push({ role_id: role.role_id, name: role.name });
+    }
+    const data = users.map((u) => ({ ...u.toJSON(), roles: rolesByUser.get(u.user_id) || [] }));
+
     return res.status(200).json({
       success: true,
       message: "Users fetched successfully.",
-      data: users,
+      data,
       meta: {
         totalItems: count,
         totalPages: Math.ceil(count / limitInt),

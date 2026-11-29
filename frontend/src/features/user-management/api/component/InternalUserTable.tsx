@@ -53,6 +53,28 @@ const getColumns = (
     //     },
     // },
     {
+        id: "roles",
+        header: "Role",
+        cell: ({ row }) => {
+            const roles = row.original.roles ?? [];
+            if (roles.length === 0) {
+                return <span className="text-sm text-muted-foreground">No role</span>;
+            }
+            return (
+                <div className="flex flex-wrap gap-1">
+                    {roles.map((role) => (
+                        <span
+                            key={role.role_id}
+                            className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
+                        >
+                            {role.name}
+                        </span>
+                    ))}
+                </div>
+            );
+        },
+    },
+    {
         id: "sector",
         header: "Sector",
         cell: ({ row }) => {
