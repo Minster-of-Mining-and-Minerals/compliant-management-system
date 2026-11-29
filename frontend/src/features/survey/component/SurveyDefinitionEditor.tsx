@@ -460,7 +460,12 @@ export default function SurveyDefinitionEditor({ surveyId }: { surveyId: string 
         schemaVersion: definition.schemaVersion ?? 2,
       };
       const result = await updateDefinition({ surveyId, definition: payload }).unwrap();
-      toast.success(`Published as version ${result.version_number}`);
+      // An open round keeps the version it started with, so say when changes take effect
+      toast.success(
+        openRound
+          ? `Published as version ${result.version_number}. The open round “${openRound.name}” keeps its current questions; the new version applies from the next round.`
+          : `Published as version ${result.version_number}`,
+      );
       setDirty(false);
       setHistory([]);
       setFuture([]);
@@ -668,6 +673,20 @@ export default function SurveyDefinitionEditor({ surveyId }: { surveyId: string 
           )}
         </div>
       </header>
+
+      {openRound && dirty && (
+        <div
+          role="status"
+          className="mx-4 mt-3 flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:mx-6 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Round <strong>“{openRound.name}”</strong> is open and keeps its current questions. Changes you publish
+            apply from the <strong>next round</strong> — close this round and start a new one when you want people
+            to see them.
+          </span>
+        </div>
+      )}
 
       {/* Live Preview Mode */}
       {previewMode ? (
