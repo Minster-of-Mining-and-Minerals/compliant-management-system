@@ -18,6 +18,8 @@
     "test": "node --test",
     "test:integration": "node --test --test-force-exit --test-concurrency=1 tests-integration/surveys.integration.js",
     "mail:test": "node scripts/send-test-email.js",
+    "test:db:reset": "node scripts/test-db.js",
+    "test:integration:audit": "node scripts/test-db.js --run tests-integration/adminAudit.integration.js",
     "db:fresh": "sequelize-cli db:drop && sequelize-cli db:create && sequelize-cli db:migrate && sequelize-cli db:seed:all",
     "db:seed:all": "sequelize-cli db:seed:all",
     "db:seed:undo:all": "sequelize-cli db:seed:undo:all"
