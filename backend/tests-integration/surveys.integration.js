@@ -89,11 +89,12 @@ const insertResponse = async (round, { dept = null, gender = "male", rating = 4,
   ]);
 };
 
+// Rounds use version 1 — the seeded official questionnaire — so the tests do not
+// depend on whatever was last published in the survey builder.
 const createRound = async (surveyCode, status = "open") => {
   const survey = await db.Survey.findOne({
     where: { code: surveyCode },
-    include: [{ model: db.SurveyVersion, as: "versions" }],
-    order: [[{ model: db.SurveyVersion, as: "versions" }, "version_number", "DESC"]],
+    include: [{ model: db.SurveyVersion, as: "versions", where: { version_number: 1 } }],
   });
   const round = await db.SurveyRound.create({
     survey_id: survey.survey_id, version_id: survey.versions[0].version_id, name: `${TAG} ${surveyCode}`, status,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,14 +41,21 @@ export function StartAcceptingDialog({
   const [opensAt, setOpensAt] = useState("");
   const [closesAt, setClosesAt] = useState("");
 
-  useEffect(() => {
-    if (!survey) return;
-    const draft = survey.rounds.find((r) => r.status === "draft");
-    setSelectedRoundId(draft ? draft.round_id : NEW_ROUND);
-    setRoundName("");
-    setOpensAt("");
-    setClosesAt("");
-  }, [survey]);
+  // Reset the form when the dialog opens for a survey (or a different one). Keyed on
+  // the id, not the object, so a background refresh of the survey list does not wipe
+  // what the user is typing. Done while rendering rather than in an effect.
+  const surveyKey = survey?.survey_id ?? null;
+  const [resetFor, setResetFor] = useState<string | null>(null);
+  if (surveyKey !== resetFor) {
+    setResetFor(surveyKey);
+    if (survey) {
+      const draft = survey.rounds.find((r) => r.status === "draft");
+      setSelectedRoundId(draft ? draft.round_id : NEW_ROUND);
+      setRoundName("");
+      setOpensAt("");
+      setClosesAt("");
+    }
+  }
 
   if (!survey) return null;
 

@@ -681,7 +681,7 @@ export default function DynamicFieldRenderer(props: Props) {
   }
 
   if (question.type === "repeater") {
-    const records: Record<string, any>[] = Array.isArray(value) ? value : [];
+    const records: Record<string, unknown>[] = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
     const maxRec = question.maxRecords ?? 20;
     const minRec = question.minRecords ?? 0;
 

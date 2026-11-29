@@ -153,6 +153,17 @@ type DragPayload =
 /*  Main 3-Panel Form Builder                                          */
 /* ------------------------------------------------------------------ */
 
+/** A locally auto-saved draft of this form, if any (browser only). */
+const readSavedDraft = (key: string): SurveyDefinition | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const saved = window.localStorage.getItem(key);
+    return saved ? (JSON.parse(saved) as SurveyDefinition) : null;
+  } catch {
+    return null;
+  }
+};
+
 export default function SurveyDefinitionEditor({ surveyId }: { surveyId: string }) {
   const { data, isLoading, isError, refetch } = useGetSurveyDefinitionQuery(surveyId);
   const { data: allSurveys = [] } = useListSurveysQuery();
@@ -191,25 +202,23 @@ export default function SurveyDefinitionEditor({ surveyId }: { surveyId: string 
   const [sectionErrors, setSectionErrors] = useState<Record<number, string>>({});
   const [questionErrors, setQuestionErrors] = useState<Record<string, string>>({});
 
-  // Seed state from API and check for local auto-saved draft
-  useEffect(() => {
-    if (data?.definition) {
-      setDefinition(structuredClone(data.definition));
-      setHistory([]);
-      setFuture([]);
-      setDirty(false);
-      setSectionErrors({});
-      setQuestionErrors({});
-      setSelectedSectionIdx(0);
-      setSelectedFieldKey(data.definition.sections[0]?.questions[0]?.key ?? null);
-      try {
-        const saved = localStorage.getItem(draftStorageKey);
-        if (saved) setDraftAvailable(JSON.parse(saved) as SurveyDefinition);
-      } catch {
-        setDraftAvailable(null);
-      }
-    }
-  }, [data, draftStorageKey]);
+  // Seed the editor whenever a new definition arrives from the API (first load,
+  // after publish or restore). Done while rendering rather than in an effect, so the
+  // editor never shows a frame of the previous form (React's "adjusting state when
+  // a prop changes" pattern).
+  const [seededFrom, setSeededFrom] = useState<typeof data>(undefined);
+  if (data?.definition && data !== seededFrom) {
+    setSeededFrom(data);
+    setDefinition(structuredClone(data.definition));
+    setHistory([]);
+    setFuture([]);
+    setDirty(false);
+    setSectionErrors({});
+    setQuestionErrors({});
+    setSelectedSectionIdx(0);
+    setSelectedFieldKey(data.definition.sections[0]?.questions[0]?.key ?? null);
+    setDraftAvailable(readSavedDraft(draftStorageKey));
+  }
 
   // Debounced draft auto-save while dirty
   useEffect(() => {

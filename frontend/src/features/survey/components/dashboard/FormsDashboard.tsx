@@ -71,9 +71,11 @@ export default function FormsDashboard() {
     return c;
   }, [surveys]);
 
+  // "Created in the last N days" is measured from when the page was opened
+  const [now] = useState(() => Date.now());
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const now = Date.now();
     const daysMs =
       dateRange === "7d" ? 7 * 864e5 : dateRange === "30d" ? 30 * 864e5 : dateRange === "90d" ? 90 * 864e5 : 0;
 
@@ -97,7 +99,7 @@ export default function FormsDashboard() {
       const tb = b.updated_at ? new Date(b.updated_at).getTime() : 0;
       return tb - ta;
     });
-  }, [surveys, statusTab, audience, formType, dateRange, search, sort]);
+  }, [surveys, statusTab, audience, formType, dateRange, search, sort, now]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);

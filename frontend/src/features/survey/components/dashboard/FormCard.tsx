@@ -1,5 +1,6 @@
 "use client";
 
+import { createElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/utils/date";
@@ -22,7 +23,6 @@ export default function FormCard({
   const tFilters = useTranslations("SurveyAdmin.filters");
   const tTable = useTranslations("SurveyAdmin.table");
 
-  const Icon = getFormIcon(survey);
   const type = getFormType(survey);
   const openRounds = getActiveRoundsCount(survey);
   const responses = getTotalResponses(survey);
@@ -33,7 +33,7 @@ export default function FormCard({
       <div className="flex items-start justify-between gap-3">
         <Link href={`/survey-admin/${survey.survey_id}`} className="group flex items-start gap-3 min-w-0">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="h-5 w-5" />
+            {createElement(getFormIcon(survey), { className: "h-5 w-5" })}
           </span>
           <div className="min-w-0">
             <h3 className="truncate text-sm font-bold text-slate-900 group-hover:text-primary dark:text-white">
