@@ -568,7 +568,13 @@ const getComplaints = async (req, res) => {
       whereClause[Op.and].push(visibilityFilter);
     }
 
-    if (status) whereClause.status = status;
+    // status may be one value or a comma-separated list (the multi-select filter);
+    // unknown values are ignored instead of failing the whole query
+    if (status) {
+      const allowed = Complaint.getAttributes().status.values;
+      const statuses = String(status).split(",").map((s) => s.trim()).filter((s) => allowed.includes(s));
+      whereClause[Op.and].push({ status: statuses.length ? { [Op.in]: statuses } : null });
+    }
     if (compliant_type_id) whereClause.compliant_type_id = compliant_type_id;
     if (category_id) whereClause.category_id = category_id;
 
@@ -666,6 +672,8 @@ const getComplaints = async (req, res) => {
         totalPages: Math.ceil(count / limitInt),
         currentPage: parseInt(page),
         itemsPerPage: limitInt,
+        // whether the "All Internal" scope returns anything for this user
+        canViewAllInternal: Boolean(rootUser || isAdmin),
       },
     });
   } catch (error) {

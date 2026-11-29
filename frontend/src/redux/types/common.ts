@@ -3,6 +3,8 @@ export interface PaginationMeta {
   totalPages: number;
   currentPage: number;
   itemsPerPage: number;
+  /** Complaint list only: whether the "All Internal" scope is open to this user */
+  canViewAllInternal?: boolean;
 }
 
 export interface PaginatedResponse<T> {

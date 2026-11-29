@@ -91,6 +91,11 @@ export default function ComplaintTable({ sideActions, userType = "internal" }: C
   }, [searchQuery, internalScope, statusFilter]);
 
   const data = response?.data ?? [];
+  // "All Internal" only returns complaints for admins and Central Admin managers
+  const canViewAllInternal = response?.meta?.canViewAllInternal ?? false;
+  const scopeOptions = INTERNAL_SCOPE_OPTIONS.filter(
+    (option) => option.value !== "all" || canViewAllInternal,
+  );
   const totalPages = response?.meta?.totalPages ?? 0;
 
   const [deleteComplaint] = useDeleteComplaintMutation();
@@ -267,7 +272,7 @@ export default function ComplaintTable({ sideActions, userType = "internal" }: C
       </div>
       {isInternalTab && (
         <div className="flex flex-wrap gap-2 mb-4 px-1">
-          {INTERNAL_SCOPE_OPTIONS.map((option) => (
+          {scopeOptions.map((option) => (
             <Button
               key={option.value}
               type="button"
