@@ -63,11 +63,38 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
     return canAny(action.permissions as any);
   });
 
+  // Phone layout (option A): every control gets a full-width row. Outline
+  // actions (Export…) share a row with Filters; main actions (Create…) get
+  // their own full-width row. From the sm breakpoint up it is one wrapping row.
+  const isSecondary = (action: ActionButton) =>
+    action.variant === "outline" || action.variant === "secondary" || action.variant === "ghost";
+  const secondaryActions = filteredActions.filter(isSecondary);
+  const primaryActions = filteredActions.filter((action) => !isSecondary(action));
+  const secondaryCount = secondaryActions.length + (filters.length > 0 ? 1 : 0);
+
+  const renderAction = (action: ActionButton, index: number) => (
+    <Button
+      key={index}
+      variant={action.variant || "default"}
+      size={action.size || "default"}
+      onClick={action.onClick}
+      disabled={action.disabled || action.loading}
+      className="h-11 sm:h-9 w-full sm:w-auto flex items-center justify-center gap-2"
+    >
+      {action.loading ? (
+        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      ) : (
+        action.icon && <span className="h-4 w-4">{action.icon}</span>
+      )}
+      <span>{action.label}</span>
+    </Button>
+  );
+
   return (
-    <div className=" dark:bg-card p-6 border rounded-lg w-full bg-white shadow">
-      <div className="space-y-6 w-full">
-        {/* Page Header - Single Line Layout */}
-        <div className="flex flex-col w-full bg lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div className=" dark:bg-card p-3 sm:p-6 border rounded-lg w-full bg-white shadow">
+      <div className="space-y-4 sm:space-y-6 w-full">
+        {/* Page Header */}
+        <div className="flex flex-col w-full lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
           {/* Left side - Title and Description */}
           {title && description && (
             <div>
@@ -81,37 +108,41 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
               )}
             </div>
           )}
-          <div className="flex w-fit">
-            {sideActions && sideActions.length > 0 && (
-              <div className="flex flex-wrap items-center gap-3">
-                {sideActions.map((action: ActionButton, index: number) => (
-                  <Button
-                    key={index}
-                    variant={action.variant || "default"}
-                    size={action.size || "default"}
-                    onClick={action.onClick}
-                    disabled={action.disabled || action.loading}
-                    className="flex items-center space-x-2"
-                  >
-                    {action.icon && (
-                      <span className="h-4 w-4">{action.icon}</span>
-                    )}
-                    <span>{action.label}</span>
-                  </Button>
-                ))}
-              </div>
-            )}
-          </div>
-          {/* Right side - Search, Filters, and Actions in one line */}
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Switches such as Internal / External: equal columns on a phone */}
+          {sideActions && sideActions.length > 0 && (
+            <div
+              className="grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3"
+              style={{ gridTemplateColumns: `repeat(${sideActions.length}, minmax(0, 1fr))` }}
+            >
+              {sideActions.map((action: ActionButton, index: number) => (
+                <Button
+                  key={index}
+                  variant={action.variant || "default"}
+                  size={action.size || "default"}
+                  onClick={action.onClick}
+                  disabled={action.disabled || action.loading}
+                  aria-pressed={action.variant === "default" || action.variant === undefined}
+                  className="h-11 sm:h-9 min-w-0 flex items-center justify-center gap-2"
+                >
+                  {action.icon && (
+                    <span className="hidden sm:inline h-4 w-4">{action.icon}</span>
+                  )}
+                  <span className="truncate">{action.label}</span>
+                </Button>
+              ))}
+            </div>
+          )}
+          {/* Search, Filters and actions */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             {/* Search */}
-            <div className="relative">
+            <div className="relative w-full sm:w-64">
               <Search className="dark:text-muted-foreground absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
                 placeholder="Search..."
+                aria-label="Search"
                 value={localSearch}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                className="pl-10 w-64"
+                className="pl-10 w-full h-11 sm:h-9 text-base sm:text-sm"
               />
             </div>
             {showToggleHierarchyNode && (
@@ -121,7 +152,7 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
                   setToggleHierarchyNode?.(value === "hierarchy" ? true : false)
                 }
               >
-                <SelectTrigger className="dark:bg-card dark:text-foreground dark:border-border w-40 bg-white text-gray-700 border-gray-300 focus:ring-0">
+                <SelectTrigger className="dark:bg-card dark:text-foreground dark:border-border w-full sm:w-40 h-11 sm:h-9 bg-white text-gray-700 border-gray-300 focus:ring-0">
                   <SelectValue placeholder="Hierarchy View" />
                 </SelectTrigger>
                 <SelectContent className="dark:bg-card bg-white">
@@ -140,35 +171,26 @@ export const TableLayout: React.FC<PageLayoutProps> = ({
                 </SelectContent>
               </Select>
             )}
-            {/* Filters */}
-            {filters.length > 0 && (
-              <FilterPopover
-                filters={filters}
-                columnsPerRow={filterColumnsPerRow}
-              />
+            {/* Filters + outline actions: side by side on a phone */}
+            {secondaryCount > 0 && (
+              <div
+                className="grid gap-2 sm:flex sm:items-center sm:gap-3"
+                style={{ gridTemplateColumns: `repeat(${Math.min(secondaryCount, 2)}, minmax(0, 1fr))` }}
+              >
+                {filters.length > 0 && (
+                  <FilterPopover
+                    filters={filters}
+                    columnsPerRow={filterColumnsPerRow}
+                  />
+                )}
+                {secondaryActions.map(renderAction)}
+              </div>
             )}
 
-            {filteredActions.length > 0 && (
-              <div className="flex items-center space-x-2">
-                {filteredActions.map((action, index) => (
-                  <Button
-                    key={index}
-                    variant={action.variant || "default"}
-                    size={action.size || "default"}
-                    onClick={action.onClick}
-                    disabled={action.disabled || action.loading}
-                    className="flex items-center space-x-2"
-                  >
-                    {action.loading ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    ) : (
-                      action.icon && (
-                        <span className="h-4 w-4">{action.icon}</span>
-                      )
-                    )}
-                    <span>{action.label}</span>
-                  </Button>
-                ))}
+            {/* Main actions (Create…): full width on a phone */}
+            {primaryActions.length > 0 && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                {primaryActions.map(renderAction)}
               </div>
             )}
           </div>

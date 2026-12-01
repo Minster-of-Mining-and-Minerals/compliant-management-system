@@ -71,7 +71,7 @@ export default function PublicSurveyPage() {
     if (typeof window === "undefined") return null;
     try {
       const raw = sessionStorage.getItem(storageKey);
-      return raw ? (JSON.parse(raw) as { step?: number; answers?: SurveyAnswers; sectorId?: string; departmentId?: string }) : null;
+      return raw ? (JSON.parse(raw) as { step?: number; answers?: SurveyAnswers; sectorId?: string }) : null;
     } catch { return null; }
   }, [storageKey]);
 
@@ -79,7 +79,6 @@ export default function PublicSurveyPage() {
   const [answers, setAnswers] = useState<SurveyAnswers>(savedState?.answers ?? {});
   const [errors, setErrors] = useState<Record<string, SurveyError>>({});
   const [sectorId, setSectorId] = useState(savedState?.sectorId ?? "");
-  const [departmentId, setDepartmentId] = useState(savedState?.departmentId ?? "");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaError, setCaptchaError] = useState<string | undefined>();
   const [submitted, setSubmitted] = useState(false);
@@ -89,9 +88,9 @@ export default function PublicSurveyPage() {
   const persistProgress = useCallback(() => {
     if (typeof window === "undefined") return;
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ step, answers, sectorId, departmentId }));
+      sessionStorage.setItem(storageKey, JSON.stringify({ step, answers, sectorId }));
     } catch { /* quota exceeded – ignore */ }
-  }, [storageKey, step, answers, sectorId, departmentId]);
+  }, [storageKey, step, answers, sectorId]);
 
   useEffect(() => { persistProgress(); }, [persistProgress]);
 
@@ -104,16 +103,15 @@ export default function PublicSurveyPage() {
 
   const sections = data?.definition.sections ?? [];
   const isLastStep = step === sections.length - 1;
-  const departments = sectors.find((s) => s.sector_node_id === sectorId)?.children ?? [];
 
-  /** Answers as sent: the QR department wins; the picker uses the department, else the sector. */
+  /** Answers as sent: a QR poster's department wins, else the institution picked. */
   const effectiveAnswers = (): SurveyAnswers => {
     const result: SurveyAnswers = {};
     for (const [key, value] of Object.entries(answers)) {
       if (typeof value === "string" && value.trim() === "") continue;
       result[key] = typeof value === "string" ? value.trim() : value;
     }
-    const picked = data?.department?.sector_node_id || departmentId || sectorId;
+    const picked = data?.department?.sector_node_id || sectorId;
     for (const section of sections) {
       for (const q of section.questions) {
         if (q.type === "department_picker" && picked) result[q.key] = picked;
@@ -319,12 +317,11 @@ export default function PublicSurveyPage() {
       );
     }
     return (
-      <div key={q.key} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div key={q.key}>
         <Select
           value={sectorId}
           onValueChange={(v) => {
             setSectorId(v);
-            setDepartmentId("");
             setErrors((prev) => without(prev, q.key));
           }}
         >
@@ -337,20 +334,6 @@ export default function PublicSurveyPage() {
             {sectors.map((s) => (
               <SelectItem key={s.sector_node_id} value={s.sector_node_id}>
                 {localizedName(s, locale)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={departmentId} onValueChange={setDepartmentId} disabled={!sectorId || departments.length === 0}>
-          <Field label={t("department")} labelClassName="text-sm font-semibold text-slate-900">
-            <SelectTrigger className="h-12 w-full text-base sm:text-sm">
-              <SelectValue placeholder={sectorId && departments.length === 0 ? t("noDepartments") : t("departmentPlaceholder")} />
-            </SelectTrigger>
-          </Field>
-          <SelectContent>
-            {departments.map((d) => (
-              <SelectItem key={d.sector_node_id} value={d.sector_node_id}>
-                {localizedName(d, locale)}
               </SelectItem>
             ))}
           </SelectContent>

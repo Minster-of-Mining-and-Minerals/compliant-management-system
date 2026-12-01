@@ -271,14 +271,17 @@ export default function ComplaintTable({ sideActions, userType = "internal" }: C
         })}
       </div>
       {isInternalTab && (
-        <div className="flex flex-wrap gap-2 mb-4 px-1">
+        // Phone: one row that scrolls sideways; wider screens: wraps
+        <div className="flex gap-2 mb-4 px-1 pb-1 overflow-x-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
           {scopeOptions.map((option) => (
             <Button
               key={option.value}
               type="button"
               size="sm"
               variant={internalScope === option.value ? "default" : "outline"}
+              aria-pressed={internalScope === option.value}
               onClick={() => setInternalScope(option.value)}
+              className="h-9 shrink-0 rounded-full px-4"
             >
               {option.label}
             </Button>

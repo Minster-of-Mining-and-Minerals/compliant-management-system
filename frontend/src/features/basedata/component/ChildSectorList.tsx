@@ -28,11 +28,17 @@ export default function ChildSectorList() {
     // Pagination for children table
     const [pageIndex, setPageIndex] = useState(0);
     const [pageSize, setPageSize] = useState(10);
+    // All hooks must run before the early returns below
+    const [statusFilter, setStatusFilter] = useState("");
 
     if (isLoading) return <Loading01 />;
     if (isError || !sector) return <div className="dark:text-red-300 p-8 text-center text-red-500">Error loading sector details or sector not found.</div>;
 
-    const childrenData = sector.children || [];
+    // "active", "inactive" or both (multi-select); nothing chosen = all
+    const wantedStatuses = statusFilter.split(",").filter(Boolean);
+    const childrenData = (sector.children || []).filter(
+        (child) => wantedStatuses.length === 0 || wantedStatuses.includes(child.is_active ? "active" : "inactive"),
+    );
     const paginatedChildren = childrenData.slice(
         pageIndex * pageSize,
         pageIndex * pageSize + pageSize
@@ -110,8 +116,6 @@ export default function ChildSectorList() {
     ];
 
 
-    const [statusFilter, setStatusFilter] = useState("");
-
     const filters: FilterField[] = [
         {
             key: "status",
@@ -119,7 +123,10 @@ export default function ChildSectorList() {
             type: "multiselect",
             placeholder: "Select status",
             value: statusFilter,
-            onChange: setStatusFilter,
+            onChange: (value: string) => {
+                setStatusFilter(value);
+                setPageIndex(0);
+            },
             options: [
                 { label: "Active", value: "active" },
                 { label: "Inactive", value: "inactive" },

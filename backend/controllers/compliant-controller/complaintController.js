@@ -568,13 +568,7 @@ const getComplaints = async (req, res) => {
       whereClause[Op.and].push(visibilityFilter);
     }
 
-    // status may be one value or a comma-separated list (the multi-select filter);
-    // unknown values are ignored instead of failing the whole query
-    if (status) {
-      const allowed = Complaint.getAttributes().status.values;
-      const statuses = String(status).split(",").map((s) => s.trim()).filter((s) => allowed.includes(s));
-      whereClause[Op.and].push({ status: statuses.length ? { [Op.in]: statuses } : null });
-    }
+    if (status) whereClause[Op.and].push(statusFilter(status));
     if (compliant_type_id) whereClause.compliant_type_id = compliant_type_id;
     if (category_id) whereClause.category_id = category_id;
 
@@ -687,6 +681,17 @@ const getComplaints = async (req, res) => {
 };
 
 // =========== Get complaint by user ID ===========
+/**
+ * Where-clause for the status filter. status may be one value or a
+ * comma-separated list (the multi-select filter); unknown values are ignored
+ * instead of failing the whole query, and if none is valid nothing matches.
+ */
+const statusFilter = (status) => {
+  const allowed = Complaint.getAttributes().status.values;
+  const statuses = String(status).split(",").map((s) => s.trim()).filter((s) => allowed.includes(s));
+  return { status: statuses.length ? { [Op.in]: statuses } : null };
+};
+
 const getComplaintByUserId = async (req, res) => {
   try {
     const compliant_user_id = req.user?.user_id;
@@ -704,7 +709,7 @@ const getComplaintByUserId = async (req, res) => {
     const whereClause = {
       [Op.and]: [{ compliant_user_id }],
     };
-    if (status) whereClause[Op.and].push({ status });
+    if (status) whereClause[Op.and].push(statusFilter(status));
     if (search) {
       whereClause[Op.and].push({
         [Op.or]: [

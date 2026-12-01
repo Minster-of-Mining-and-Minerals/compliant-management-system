@@ -406,7 +406,7 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="flex items-center space-x-2">
+        <Button variant="outline" className="h-11 sm:h-9 w-full sm:w-auto flex items-center justify-center space-x-2">
           <svg
             className="h-4 w-4"
             fill="none"
@@ -427,7 +427,7 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="p-4"
+        className="p-4 max-w-[calc(100vw-1.5rem)]"
         align="end"
         style={{
           width: `${320 * columnsPerRow}px`, // 320px base width * column count
@@ -444,9 +444,9 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
             className={cn(
               "grid gap-4",
               columnsPerRow === 1 && "grid-cols-1",
-              columnsPerRow === 2 && "grid-cols-2",
-              columnsPerRow === 3 && "grid-cols-3",
-              columnsPerRow === 4 && "grid-cols-4"
+              columnsPerRow === 2 && "grid-cols-1 sm:grid-cols-2",
+              columnsPerRow === 3 && "grid-cols-1 sm:grid-cols-3",
+              columnsPerRow === 4 && "grid-cols-1 sm:grid-cols-4"
             )}
           >
             {/* Render children if provided, otherwise render filters */}
