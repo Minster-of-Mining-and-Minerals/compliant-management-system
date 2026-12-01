@@ -72,9 +72,15 @@ module.exports = {
 
       console.log(`Found ${permissions.length} permissions`);
 
-      // Step 3: Assign all permissions to admin role
+      // Step 3: Assign all permissions to admin role (only the ones it lacks;
+      // role_permissions has no unique index, so re-running must not insert twice)
       console.log("Assigning permissions to admin role...");
-      const rolePermissions = permissions.map((permission) => ({
+      const held = await queryInterface.sequelize.query(
+        "SELECT permission_id FROM role_permissions WHERE role_id = :roleId",
+        { replacements: { roleId }, type: Sequelize.QueryTypes.SELECT, transaction },
+      );
+      const heldIds = new Set(held.map((row) => row.permission_id));
+      const rolePermissions = permissions.filter((p) => !heldIds.has(p.permission_id)).map((permission) => ({
         role_permission_id: uuidv4(),
         role_id: roleId,
         permission_id: permission.permission_id,
@@ -91,6 +97,19 @@ module.exports = {
         console.log(
           `Assigned ${rolePermissions.length} permissions to admin role`,
         );
+      }
+
+      // An administrator already exists (e.g. a live server): nothing more to do,
+      // and ADMIN_EMAIL / ADMIN_PASSWORD are not needed.
+      const [existingAdmin] = await queryInterface.sequelize.query(
+        `SELECT u.email FROM user_roles ur JOIN users u ON u.user_id = ur.user_id
+         WHERE ur.role_id = :roleId AND ur.is_active = true LIMIT 1`,
+        { replacements: { roleId }, type: Sequelize.QueryTypes.SELECT, transaction },
+      );
+      if (existingAdmin) {
+        console.log("An administrator already exists; skipping admin user creation");
+        await transaction.commit();
+        return;
       }
 
       // Step 4: Create Admin User

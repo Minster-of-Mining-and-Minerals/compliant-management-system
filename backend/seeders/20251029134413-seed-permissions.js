@@ -67,31 +67,29 @@ module.exports = {
 
     ];
 
-    for (const perm of permissions) {
-      try {
-        await queryInterface.bulkInsert(
-          "permissions",
-          [
-            {
-              permission_id: uuidv4(),
-              resource: perm.resource,
-              action: perm.action,
-              created_at: now,
-              updated_at: now,
-            },
-          ],
-          { ignoreDuplicates: true },
-        );
-      } catch (error) {
-        if (error.name === "SequelizeUniqueConstraintError") {
-          // console.log(
-          //   `Permission ${perm.resource}:${perm.action} already exists, skipping...`,
-          // );
-          continue;
-        }
-        throw error;
-      }
+    // Safe to re-run: only permissions that do not exist yet are added
+    const existing = await queryInterface.sequelize.query(
+      "SELECT resource, action FROM permissions",
+      { type: Sequelize.QueryTypes.SELECT },
+    );
+    const have = new Set(existing.map((p) => `${p.resource}:${p.action}`));
+    const missing = permissions.filter((p) => !have.has(`${p.resource}:${p.action}`));
+    if (!missing.length) {
+      console.log("Permissions already exist");
+      return;
     }
+
+    await queryInterface.bulkInsert(
+      "permissions",
+      missing.map((perm) => ({
+        permission_id: uuidv4(),
+        resource: perm.resource,
+        action: perm.action,
+        created_at: now,
+        updated_at: now,
+      })),
+    );
+    console.log(`Created ${missing.length} permissions`);
   },
 
   async down(queryInterface, Sequelize) {
