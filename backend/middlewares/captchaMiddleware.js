@@ -16,6 +16,26 @@ const COUNTER_MIN = 2000;
 const COUNTER_MAX = 4000;
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
 
+/**
+ * CAPTCHA_ENABLED=false turns the check off. Only meant for a server reached
+ * over plain HTTP (e.g. an internal IP): the browser widget needs HTTPS (or
+ * localhost) and cannot work there. The rate limits still protect the forms.
+ * Anything else, or unset, keeps it on. Read on every call so it can be tested.
+ */
+const isCaptchaEnabled = () => String(process.env.CAPTCHA_ENABLED ?? "true").trim().toLowerCase() !== "false";
+
+if (!isCaptchaEnabled()) {
+  console.warn(
+    "[captcha] CAPTCHA is OFF (CAPTCHA_ENABLED=false). Public forms rely on rate limits only. " +
+      "Turn it back on as soon as the site is served over HTTPS.",
+  );
+}
+
+// GET /api/captcha/config: lets the page know whether to show the check
+const getCaptchaConfig = (req, res) => {
+  res.set("Cache-Control", "no-store").json({ enabled: isCaptchaEnabled() });
+};
+
 const resolveSecret = () => {
   const configured = process.env.ALTCHA_HMAC_KEY;
   if (configured && configured.length >= 32 && !configured.includes("CHANGE_ME")) {
@@ -79,6 +99,8 @@ const requireCaptcha = async (req, res, next) => {
   const raw = req.body?.altcha;
   if (req.body && typeof req.body === "object") delete req.body.altcha;
 
+  if (!isCaptchaEnabled()) return next();
+
   const payload = decodePayload(raw);
   if (!payload?.challenge || !payload?.solution) return reject(res);
 
@@ -104,4 +126,4 @@ const requireCaptcha = async (req, res, next) => {
   }
 };
 
-module.exports = { getCaptchaChallenge, requireCaptcha };
+module.exports = { getCaptchaChallenge, getCaptchaConfig, requireCaptcha, isCaptchaEnabled };

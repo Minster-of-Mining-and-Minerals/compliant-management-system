@@ -34,6 +34,13 @@ type AltchaElement = HTMLElement & {
 
 type StateChangeDetail = { state: string; payload?: string };
 
+/**
+ * Sent in place of a token when the server has the check turned off
+ * (CAPTCHA_ENABLED=false). The server only accepts forms without a real token
+ * while the switch is off, so this cannot bypass an enabled check.
+ */
+const CAPTCHA_OFF_TOKEN = "captcha-disabled";
+
 const CaptchaField = forwardRef<CaptchaFieldHandle, CaptchaFieldProps>(
   ({ onChange, className, error, errorClassName }, ref) => {
     const locale = useLocale();
@@ -41,14 +48,31 @@ const CaptchaField = forwardRef<CaptchaFieldHandle, CaptchaFieldProps>(
     const onChangeRef = useRef(onChange);
     const [loaded, setLoaded] = useState(false);
     const [challengeUrl, setChallengeUrl] = useState("");
+    // null until the server says whether the check is on; if it cannot be asked, it stays on
+    const [enabled, setEnabled] = useState<boolean | null>(null);
 
     onChangeRef.current = onChange;
 
     // The widget is a browser-only web component, so load it on the client.
     useEffect(() => {
       let cancelled = false;
-      setChallengeUrl(`${resolveApiBaseUrl()}/captcha/challenge`);
+      const apiBase = resolveApiBaseUrl();
+      setChallengeUrl(`${apiBase}/captcha/challenge`);
       (async () => {
+        let isOn = true;
+        try {
+          const response = await fetch(`${apiBase}/captcha/config`, { cache: "no-store" });
+          if (response.ok) isOn = (await response.json())?.enabled !== false;
+        } catch {
+          // Server not reachable: keep the check on
+        }
+        if (cancelled) return;
+        if (!isOn) {
+          setEnabled(false);
+          onChangeRef.current(CAPTCHA_OFF_TOKEN);
+          return;
+        }
+        setEnabled(true);
         await import("altcha");
         await Promise.all([import("altcha/i18n/en"), import("altcha/i18n/am")]);
         if (!cancelled) setLoaded(true);
@@ -73,10 +97,17 @@ const CaptchaField = forwardRef<CaptchaFieldHandle, CaptchaFieldProps>(
 
     useImperativeHandle(ref, () => ({
       reset: () => {
+        if (enabled === false) {
+          onChangeRef.current(CAPTCHA_OFF_TOKEN);
+          return;
+        }
         widgetRef.current?.reset?.();
         onChangeRef.current(null);
       },
     }));
+
+    // Turned off on the server: nothing to show, the form can be sent as is
+    if (enabled === false) return null;
 
     if (!loaded || !challengeUrl) {
       return (

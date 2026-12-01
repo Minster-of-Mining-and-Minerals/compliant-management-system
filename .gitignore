@@ -25,3 +25,7 @@ logs/
 
 # Local screenshots and design mock-ups (not part of the code)
 /output/
+
+# Database backups hold personal data: never commit them
+backup-*.sql
+*.dump

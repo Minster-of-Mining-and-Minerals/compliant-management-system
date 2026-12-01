@@ -60,7 +60,7 @@ const dashboardRoute = require("./routers/dashboard-routes/dashboardRoutes");
 // ================== Satisfaction Survey Routes ==========================
 const surveyRoute = require("./routers/survey-routes/surveyRoutes");
 
-const { getCaptchaChallenge } = require("./middlewares/captchaMiddleware");
+const { getCaptchaChallenge, getCaptchaConfig } = require("./middlewares/captchaMiddleware");
 const { captchaChallengeLimiter } = require("./middlewares/rateLimiters");
 
 const app = express();
@@ -183,6 +183,7 @@ if (!isProduction) {
 
 // ================== CAPTCHA ==================
 app.get("/api/captcha/challenge", captchaChallengeLimiter, getCaptchaChallenge);
+app.get("/api/captcha/config", captchaChallengeLimiter, getCaptchaConfig);
 
 // ================== API Routes go here ==================
 
